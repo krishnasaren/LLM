@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 — Backpropagation | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 05 · How AI Learns</div>
+  <h1><span class="grad">Back-</span><br><span class="grad">propagation</span></h1>
+  <p class="subtitle">The most important algorithm in modern AI. After making a wrong prediction, backprop figures out exactly how much each weight was responsible for the error — and fixes them all.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 25 min</span>
+    <span class="hero-tag"><span>🧮</span> Gradients</span>
+    <span class="hero-tag"><span>⛓️</span> Chain rule</span>
+    <span class="hero-tag"><span>💻</span> .backward()</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 The Concept</div>
+  <h2>The "who's to blame?" algorithm</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Your model predicted "dog" but the answer was "cat". Now we need to adjust all the weights. But there are millions of weights — how do we know which ones caused the mistake, and by how much? <strong>Backpropagation is the algorithm that answers this.</strong> It starts at the error and travels backwards through every layer, assigning "blame" to each weight proportional to how much it contributed to the wrong answer. Then each weight gets adjusted by its amount of blame. This is how AI learns.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Backpropagation — Error signal travels RIGHT to LEFT (opposite of forward pass)</div>
+    <canvas id="backprop-canvas" width="720" height="300" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+    <div style="display:flex;gap:24px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;"><div style="width:20px;height:3px;background:#06ccd8;border-radius:2px;"></div><span style="font-size:12px;color:var(--text-dim);">Forward pass (data →)</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><div style="width:20px;height:3px;background:#f97316;border-radius:2px;border-style:dashed;"></div><span style="font-size:12px;color:var(--text-dim);">Backprop (gradient ←)</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">📐 The Math</div>
+  <h2>Gradients and the Chain Rule</h2>
+  <p>A <strong>gradient</strong> is just the slope — how much does the loss change if we nudge this weight by a tiny amount? A positive gradient means: "increase this weight → loss goes up (bad)". So we decrease it.</p>
+
+  <div class="formula">gradient = ∂Loss/∂weight</div>
+
+  <div class="box box-baby">
+    <div class="box-label">👶 Gradient = "Which way is uphill?"</div>
+    <p>Imagine you're blindfolded on a hilly landscape. The "loss" is your altitude — you want to get to the bottom (minimum loss). The gradient tells you which direction is uphill. To go downhill, you move in the <em>opposite</em> direction of the gradient. This is called <strong>gradient descent</strong>.</p>
+  </div>
+
+  <h3 style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin:24px 0 12px;">The Chain Rule — Why backprop works through layers</h3>
+  <p>A neural network is a <em>composition</em> of functions: Loss(output(hidden(input))). To find how the loss changes with respect to an early layer's weight, we must multiply the partial derivatives of each step in the chain:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Chain Rule Applied to a 3-Layer Network</div>
+    <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Boxes: x → z1 → a1 → z2 → a2 → Loss -->
+      <rect x="10" y="70" width="80" height="60" rx="8" fill="rgba(6,204,216,0.08)" stroke="rgba(6,204,216,0.3)" stroke-width="1.5"/>
+      <text x="50" y="96" fill="#06ccd8" font-size="12" font-family="JetBrains Mono" text-anchor="middle">x</text>
+      <text x="50" y="112" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">input</text>
+
+      <rect x="120" y="70" width="80" height="60" rx="8" fill="rgba(80,70,229,0.08)" stroke="rgba(80,70,229,0.3)" stroke-width="1.5"/>
+      <text x="160" y="96" fill="#7c74f5" font-size="12" font-family="JetBrains Mono" text-anchor="middle">z₁</text>
+      <text x="160" y="112" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Wx+b</text>
+
+      <rect x="230" y="70" width="80" height="60" rx="8" fill="rgba(80,70,229,0.1)" stroke="rgba(80,70,229,0.4)" stroke-width="1.5"/>
+      <text x="270" y="96" fill="#7c74f5" font-size="12" font-family="JetBrains Mono" text-anchor="middle">a₁</text>
+      <text x="270" y="112" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">relu(z₁)</text>
+
+      <rect x="340" y="70" width="80" height="60" rx="8" fill="rgba(80,70,229,0.12)" stroke="rgba(80,70,229,0.5)" stroke-width="1.5"/>
+      <text x="380" y="96" fill="#7c74f5" font-size="12" font-family="JetBrains Mono" text-anchor="middle">z₂</text>
+      <text x="380" y="112" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Wa₁+b</text>
+
+      <rect x="450" y="70" width="80" height="60" rx="8" fill="rgba(80,70,229,0.15)" stroke="#5046e5" stroke-width="1.5"/>
+      <text x="490" y="96" fill="#0f172a" font-size="12" font-family="JetBrains Mono" text-anchor="middle">a₂</text>
+      <text x="490" y="112" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">relu(z₂)</text>
+
+      <rect x="560" y="70" width="80" height="60" rx="8" fill="rgba(249,115,22,0.12)" stroke="rgba(249,115,22,0.4)" stroke-width="1.5"/>
+      <text x="600" y="96" fill="#f97316" font-size="12" font-family="JetBrains Mono" text-anchor="middle">Loss</text>
+      <text x="600" y="112" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">CE(a₂,y)</text>
+
+      <!-- Forward arrows (top) -->
+      <path d="M90,85 L118,85" fill="none" stroke="#06ccd8" stroke-width="1.5" marker-end="url(#farr)"/>
+      <path d="M200,85 L228,85" fill="none" stroke="#7c74f5" stroke-width="1.5" marker-end="url(#farr)"/>
+      <path d="M310,85 L338,85" fill="none" stroke="#7c74f5" stroke-width="1.5" marker-end="url(#farr)"/>
+      <path d="M420,85 L448,85" fill="none" stroke="#7c74f5" stroke-width="1.5" marker-end="url(#farr)"/>
+      <path d="M530,85 L558,85" fill="none" stroke="#5046e5" stroke-width="1.5" marker-end="url(#farr)"/>
+      <text x="350" y="55" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">← Forward Pass (left to right)</text>
+
+      <!-- Backward arrows (bottom) - gradient flows right to left -->
+      <path d="M118,118 L90,118" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#barr)"/>
+      <path d="M228,118 L200,118" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#barr)"/>
+      <path d="M338,118 L310,118" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#barr)"/>
+      <path d="M448,118 L420,118" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#barr)"/>
+      <path d="M558,118 L530,118" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#barr)"/>
+      <text x="350" y="155" fill="#f97316" font-size="10" font-family="DM Sans" text-anchor="middle">→ Backprop (right to left) — chain rule multiplies gradients</text>
+
+      <!-- Chain rule formula -->
+      <text x="50" y="180" fill="#475569" font-size="10" font-family="JetBrains Mono" text-anchor="middle">∂L/∂W₁</text>
+      <text x="180" y="180" fill="#475569" font-size="10" font-family="JetBrains Mono" text-anchor="middle">= ∂L/∂a₂</text>
+      <text x="300" y="180" fill="#475569" font-size="10" font-family="JetBrains Mono" text-anchor="middle">× ∂a₂/∂z₂</text>
+      <text x="420" y="180" fill="#475569" font-size="10" font-family="JetBrains Mono" text-anchor="middle">× ∂z₂/∂a₁</text>
+      <text x="560" y="180" fill="#475569" font-size="10" font-family="JetBrains Mono" text-anchor="middle">× ∂a₁/∂W₁</text>
+
+      <defs>
+        <marker id="farr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5046e5"/></marker>
+        <marker id="barr" markerWidth="6" markerHeight="6" refX="1" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6 Z" fill="#f97316"/></marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">💻 Code</div>
+  <h2>Backpropagation in PyTorch</h2>
+  <p>The miracle of PyTorch is that you don't have to implement backprop manually. Its <strong>autograd</strong> system tracks every operation and computes gradients automatically.</p>
+
+  <div class="annotated-block">
+    <div class="annotated-header">↩️ Complete Forward + Backward Pass — <span class="hl">backprop.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> torch
+<span class="k">import</span> torch.nn <span class="k">as</span> nn
+
+<span class="c"># Simple 2-layer network</span>
+model = nn.<span class="cl">Sequential</span>(
+    nn.<span class="cl">Linear</span>(<span class="n">4</span>, <span class="n">8</span>),
+    nn.<span class="cl">ReLU</span>(),
+    nn.<span class="cl">Linear</span>(<span class="n">8</span>, <span class="n">2</span>)
+)
+
+loss_fn = nn.<span class="cl">CrossEntropyLoss</span>()
+optimizer = torch.optim.<span class="cl">SGD</span>(
+    model.<span class="f">parameters</span>(), lr=<span class="n">0.01</span>
+)
+
+<span class="c"># ── One training step ──────────────────</span>
+x = torch.<span class="f">randn</span>(<span class="n">16</span>, <span class="n">4</span>)   <span class="c"># 16 samples</span>
+y = torch.<span class="f">randint</span>(<span class="n">0</span>, <span class="n">2</span>, (<span class="n">16</span>,))  <span class="c"># labels</span>
+
+<span class="c"># FORWARD PASS</span>
+logits = model(x)              <span class="c"># shape [16, 2]</span>
+loss   = loss_fn(logits, y)    <span class="c"># single number</span>
+<span class="f">print</span>(<span class="s">f"Loss before: </span>{loss.<span class="f">item</span>():<span class="n">.4f</span>}<span class="s">"</span>)
+
+<span class="c"># BACKWARD PASS</span>
+optimizer.<span class="f">zero_grad</span>()  <span class="c"># clear old gradients!</span>
+loss.<span class="f">backward</span>()        <span class="c"># compute ALL gradients</span>
+
+<span class="c"># Inspect a gradient</span>
+w1_grad = model[<span class="n">0</span>].weight.grad
+<span class="f">print</span>(<span class="s">f"W1 gradient shape: </span>{w1_grad.shape}<span class="s">"</span>)
+<span class="c"># → torch.Size([8, 4]) — one grad per weight</span>
+<span class="f">print</span>(<span class="s">f"W1 gradient mean: </span>{w1_grad.<span class="f">abs</span>().<span class="f">mean</span>():<span class="n">.6f</span>}<span class="s">"</span>)
+
+<span class="c"># UPDATE WEIGHTS (optimizer uses gradients)</span>
+optimizer.<span class="f">step</span>()
+
+<span class="c"># After update, loss should be slightly lower</span>
+logits2 = model(x)
+loss2   = loss_fn(logits2, y)
+<span class="f">print</span>(<span class="s">f"Loss after: </span>{loss2.<span class="f">item</span>():<span class="n">.4f</span>}<span class="s">"</span>)
+<span class="c"># → Loss after: [slightly lower] ✓</span></div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">optimizer.zero_grad()</div><p><strong>Critical!</strong> PyTorch accumulates gradients by default. If you don't clear them, gradients from previous batches add to the current ones. Always call this before <code>.backward()</code> in each training step.</p></div>
+        <div class="anno-item"><div class="anno-line">loss.backward()</div><p>This ONE line computes the gradient of the loss with respect to <em>every</em> parameter in the model. PyTorch's autograd walks backward through the computation graph using the chain rule. This is what took researchers decades to figure out how to do efficiently.</p></div>
+        <div class="anno-item"><div class="anno-line">model[0].weight.grad</div><p>After <code>.backward()</code>, every parameter with <code>requires_grad=True</code> (the default) has a <code>.grad</code> attribute containing its gradient. Shape matches the parameter shape exactly.</p></div>
+        <div class="anno-item"><div class="anno-line">optimizer.step()</div><p>Uses the stored gradients to update each weight: <code>weight = weight - learning_rate × gradient</code>. The <em>direction</em> of the gradient points uphill, so we subtract it to go downhill (minimize loss).</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box box-warn">
+    <div class="box-label">⚠️ The Vanishing Gradient Problem</div>
+    <p>When you multiply many small numbers together (chain rule through many layers), the result approaches zero. Gradients in early layers become so tiny the weights barely change — the network stops learning in early layers. This is the <strong>vanishing gradient problem</strong>. Solutions: ReLU activations (gradient = 1 for positive inputs), batch normalization, residual connections (skip connections used in every modern network).</p>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">🔍 Under the Hood</div>
+  <h2>Manual backprop from scratch</h2>
+  <p>To truly understand backprop, let's implement it manually for a tiny network without PyTorch:</p>
+
+  <div class="code-wrap">
+    <div class="code-head"><div class="code-head-left"><div class="code-dots"><span></span><span></span><span></span></div><span class="code-lang">Python</span><span class="code-filename">manual_backprop.py</span></div><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <div class="code-body">
+      <div class="line-nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span></div>
+      <pre class="code-pre"><span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="c"># A tiny network: 2 inputs → 1 hidden → 1 output</span>
+<span class="c"># Task: predict if AND(x1, x2) = 1</span>
+
+np.random.seed(<span class="n">42</span>)
+W1 = np.random.randn(<span class="n">3</span>, <span class="n">2</span>) * <span class="n">0.1</span>  <span class="c"># [3 hidden, 2 inputs]</span>
+b1 = np.zeros((<span class="n">3</span>, <span class="n">1</span>))
+W2 = np.random.randn(<span class="n">1</span>, <span class="n">3</span>) * <span class="n">0.1</span>  <span class="c"># [1 output, 3 hidden]</span>
+b2 = np.zeros((<span class="n">1</span>, <span class="n">1</span>))
+lr = <span class="n">0.5</span>
+
+<span class="k">def</span> <span class="f">sigmoid</span>(z): <span class="k">return</span> <span class="n">1</span> / (<span class="n">1</span> + np.exp(-z))
+<span class="k">def</span> <span class="f">sigmoid_grad</span>(a): <span class="k">return</span> a * (<span class="n">1</span> - a)  <span class="c"># Derivative of sigmoid</span>
+<span class="k">def</span> <span class="f">mse</span>(y_hat, y): <span class="k">return</span> np.mean((y_hat - y) ** <span class="n">2</span>)
+
+X = np.array([[<span class="n">0</span>,<span class="n">0</span>],[<span class="n">0</span>,<span class="n">1</span>],[<span class="n">1</span>,<span class="n">0</span>],[<span class="n">1</span>,<span class="n">1</span>]]).T  <span class="c"># [2, 4]</span>
+Y = np.array([[<span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>, <span class="n">1</span>]])              <span class="c"># AND truth table</span>
+
+<span class="k">for</span> epoch <span class="k">in</span> range(<span class="n">5000</span>):
+    <span class="c"># ── FORWARD ──────────────────────────</span>
+    Z1 = W1 @ X + b1          <span class="c"># [3, 4]</span>
+    A1 = <span class="f">sigmoid</span>(Z1)          <span class="c"># [3, 4]</span>
+    Z2 = W2 @ A1 + b2         <span class="c"># [1, 4]</span>
+    A2 = <span class="f">sigmoid</span>(Z2)          <span class="c"># [1, 4] ← prediction</span>
+    loss = <span class="f">mse</span>(A2, Y)
+
+    <span class="c"># ── BACKWARD (chain rule by hand) ───</span>
+    dL_dA2 = <span class="n">2</span> * (A2 - Y) / Y.shape[<span class="n">1</span>]     <span class="c"># ∂Loss/∂A2</span>
+    dL_dZ2 = dL_dA2 * <span class="f">sigmoid_grad</span>(A2)      <span class="c"># ∂Loss/∂Z2</span>
+    dL_dW2 = dL_dZ2 @ A1.T                   <span class="c"># ∂Loss/∂W2</span>
+    dL_db2 = np.sum(dL_dZ2, axis=<span class="n">1</span>, keepdims=<span class="b">True</span>)
+    dL_dA1 = W2.T @ dL_dZ2                   <span class="c"># ← propagate back</span>
+    dL_dZ1 = dL_dA1 * <span class="f">sigmoid_grad</span>(A1)
+    dL_dW1 = dL_dZ1 @ X.T                    <span class="c"># ∂Loss/∂W1</span>
+    dL_db1 = np.sum(dL_dZ1, axis=<span class="n">1</span>, keepdims=<span class="b">True</span>)
+
+    <span class="c"># ── UPDATE ───────────────────────────</span>
+    W2 -= lr * dL_dW2;  b2 -= lr * dL_db2
+    W1 -= lr * dL_dW1;  b1 -= lr * dL_db1
+
+    <span class="k">if</span> epoch % <span class="n">1000</span> == <span class="n">0</span>:
+        <span class="f">print</span>(<span class="s">f"Epoch </span>{epoch:4d}<span class="s"> | Loss: </span>{loss:<span class="n">.6f</span>}<span class="s">"</span>)</pre>
+    </div>
+  </div>
+  <div class="box box-info"><div class="box-label">💡 What this teaches you</div><p>Every line of the backward section corresponds to one application of the chain rule. <code>dL_dA2</code> is "how does loss change when A2 changes?" Then we multiply by "how does A2 change when Z2 changes?" to get <code>dL_dZ2</code>. And so on, layer by layer, going backward. PyTorch does all of this automatically using its computation graph.</p></div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 05</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Backprop assigns blame to each weight</h4><p>After computing loss, backprop travels backward through the network, computing ∂Loss/∂weight for every weight. This tells us: "changing this weight by ε changes the loss by ε × gradient."</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>The chain rule is the mathematical backbone</h4><p>Since neural nets are compositions of functions, we use the chain rule to multiply partial derivatives layer by layer. Going backward because it's cheaper — each gradient depends on the one computed after it.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>PyTorch autograd does this automatically</h4><p><code>loss.backward()</code> computes all gradients automatically. <code>optimizer.step()</code> uses them to update weights. This is the core of every neural network training loop.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><h4>Always zero gradients before backward</h4><p><code>optimizer.zero_grad()</code> must be called every step. PyTorch accumulates gradients by default (useful for some advanced techniques). Forgetting this is a very common bug.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="04-forward-pass.html" class="fnav-btn"><span class="fn-label">← Chapter 04</span><span class="fn-title">Forward Pass</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:33.3%"></div></div>
+  <a href="06-optimizers.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Optimizers</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Backprop canvas animation
+(function(){
+  const c=document.getElementById('backprop-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height;
+  const layers=[3,5,5,3];
+  const nodeR=16;
+  const lx=[80,240,480,640];
+  const nodes=[];
+  layers.forEach((count,li)=>{
+    for(let n=0;n<count;n++){
+      const y=H/2+(n-(count-1)/2)*62;
+      nodes.push({x:lx[li],y,layer:li,fwd:0,bwd:0});
+    }
+  });
+  const layerNames=['Input','Hidden 1','Hidden 2','Output'];
+  let tick=0,fwdSignals=[],bwdSignals=[],phase='fwd',phaseTimer=0;
+
+  function spawnFwd(li){
+    const from=nodes.filter(n=>n.layer===li);
+    const to=nodes.filter(n=>n.layer===li+1);
+    from.forEach(f=>to.forEach(t=>fwdSignals.push({x:f.x,y:f.y,tx:t.x,ty:t.y,p:0,speed:0.015+Math.random()*0.01})));
+    from.forEach(n=>n.fwd=1);
+  }
+  function spawnBwd(li){
+    const from=nodes.filter(n=>n.layer===li+1);
+    const to=nodes.filter(n=>n.layer===li);
+    from.forEach(f=>to.forEach(t=>bwdSignals.push({x:f.x,y:f.y,tx:t.x,ty:t.y,p:0,speed:0.015+Math.random()*0.01})));
+    from.forEach(n=>n.bwd=1);
+  }
+
+  let fwdLayer=0,bwdLayer=2;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // BG connections
+    nodes.forEach(n=>nodes.forEach(m=>{
+      if(m.layer===n.layer+1){
+        ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(m.x,m.y);
+        ctx.strokeStyle='rgba(203,213,225,0.6)';ctx.lineWidth=0.8;ctx.stroke();
+      }
+    }));
+    // Fwd signals
+    fwdSignals.forEach(s=>{
+      s.p+=s.speed;
+      const x=s.x+(s.tx-s.x)*s.p,y=s.y+(s.ty-s.y)*s.p;
+      const g=ctx.createRadialGradient(x,y,0,x,y,7);
+      g.addColorStop(0,'rgba(6,204,216,0.9)');g.addColorStop(1,'transparent');
+      ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='#06ccd8';ctx.fill();
+    });
+    fwdSignals=fwdSignals.filter(s=>s.p<1);
+    // Bwd signals
+    bwdSignals.forEach(s=>{
+      s.p+=s.speed;
+      const x=s.x+(s.tx-s.x)*s.p,y=s.y+(s.ty-s.y)*s.p;
+      const g=ctx.createRadialGradient(x,y,0,x,y,6);
+      g.addColorStop(0,'rgba(249,115,22,0.9)');g.addColorStop(1,'transparent');
+      ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+      ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fillStyle='#f97316';ctx.fill();
+    });
+    bwdSignals=bwdSignals.filter(s=>s.p<1);
+    // Nodes
+    nodes.forEach(n=>{
+      const gfwd=n.fwd>0.3,gbwd=n.bwd>0.3;
+      if(gfwd||gbwd){
+        const col=gbwd?'rgba(249,115,22,':'rgba(6,204,216,';
+        const grd=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,nodeR*2.5);
+        grd.addColorStop(0,col+(Math.max(n.fwd,n.bwd)*0.3)+')');grd.addColorStop(1,'transparent');
+        ctx.beginPath();ctx.arc(n.x,n.y,nodeR*2.5,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(n.x,n.y,nodeR,0,Math.PI*2);
+      ctx.fillStyle=gbwd?'#f97316':gfwd?'#06ccd8':'#0f0f22';
+      ctx.strokeStyle=gbwd?'#fb923c':gfwd?'#06ccd8':'#1a1a34';
+      ctx.lineWidth=2;ctx.fill();ctx.stroke();
+      if(n.fwd>0)n.fwd-=0.012;
+      if(n.bwd>0)n.bwd-=0.012;
+    });
+    layerNames.forEach((name,li)=>{
+      ctx.fillStyle='#475569';ctx.font='11px DM Sans';ctx.textAlign='center';
+      ctx.fillText(name,lx[li],H-10);
+    });
+    // Phase control
+    tick++;
+    if(phase==='fwd'){
+      if(tick%50===0){spawnFwd(fwdLayer);fwdLayer++;if(fwdLayer>=3){phase='pause';fwdLayer=0;}}
+    } else if(phase==='pause'){
+      if(tick%80===0){phase='bwd';}
+    } else {
+      if(tick%50===0){spawnBwd(bwdLayer);bwdLayer--;if(bwdLayer<0){phase='fwd';bwdLayer=2;}}
+    }
+    requestAnimationFrame(draw);
+  }
+  setTimeout(()=>{spawnFwd(0);fwdLayer=1;},500);
+  draw();
+})();
+</script>
+</body>
+</html>

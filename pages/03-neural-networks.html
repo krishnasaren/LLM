@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 — Neural Networks | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 03 · Deep Learning</div>
+  <h1><span class="grad">Neural</span><br><span class="grad">Networks</span></h1>
+  <p class="subtitle">One neuron can draw a line. Many layers of neurons can draw any shape. This is how AI learns complex patterns — by stacking simple decisions into deep hierarchies.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 25 min read</span>
+    <span class="hero-tag"><span>🧠</span> Layers</span>
+    <span class="hero-tag"><span>⚡</span> Activations</span>
+    <span class="hero-tag"><span>💻</span> PyTorch code</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 The Big Picture</div>
+  <h2>Why stack neurons into layers?</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Imagine recognizing a face. First you notice <strong>edges</strong> (lines). Then those edges combine into <strong>shapes</strong> (eyes, nose). Then shapes combine into <strong>features</strong> (this looks like a nose). Then features combine into <strong>"that's a face"</strong>. Each step is a layer. Early layers = simple. Later layers = complex. <strong>This is why depth matters</strong> — deep networks can represent incredibly complex patterns by building them up step by step.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Animated Neural Network — Watch signals flow layer to layer</div>
+    <canvas id="nn-canvas" width="720" height="320" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">🏗️ Architecture</div>
+  <h2>The three types of layers</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#06ccd8,#5046e5)">I</div>
+      <div class="step-body">
+        <h4>Input Layer — "The Eyes"</h4>
+        <p>The first layer. Takes raw data and converts it to numbers the network can process. For images: each pixel becomes a number (0–255). For text: each word becomes a token ID. The number of neurons equals the number of input features. <strong>No computation happens here</strong> — it's just the door data walks through.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#5046e5,#7c74f5)">H</div>
+      <div class="step-body">
+        <h4>Hidden Layers — "The Brain"</h4>
+        <p>Everything between input and output. This is where all the learning lives. Each hidden layer transforms its input into a new representation — a different "view" of the data. More hidden layers = ability to learn more abstract patterns. <strong>GPT-3 has 96 hidden layers.</strong> Claude likely has 100+.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#f97316,#fb923c)">O</div>
+      <div class="step-body">
+        <h4>Output Layer — "The Voice"</h4>
+        <p>The final layer. Its shape depends on the task. For classification (is this a cat?): one neuron per class. For language models: one neuron per token in the vocabulary (~50,000 neurons for GPT, each giving a probability of being the next word).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">What Each Layer "Sees" — Hierarchical Feature Learning</div>
+    <svg viewBox="0 0 740 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Layer boxes -->
+      <rect x="10"  y="30" width="130" height="140" rx="10" fill="rgba(6,204,216,0.06)" stroke="rgba(6,204,216,0.3)" stroke-width="1.5"/>
+      <rect x="170" y="30" width="130" height="140" rx="10" fill="rgba(80,70,229,0.06)" stroke="rgba(80,70,229,0.3)" stroke-width="1.5"/>
+      <rect x="330" y="30" width="130" height="140" rx="10" fill="rgba(80,70,229,0.1)" stroke="rgba(80,70,229,0.4)" stroke-width="1.5"/>
+      <rect x="490" y="30" width="130" height="140" rx="10" fill="rgba(249,115,22,0.08)" stroke="rgba(249,115,22,0.3)" stroke-width="1.5"/>
+      <rect x="650" y="60" width="80" height="80" rx="10" fill="rgba(249,115,22,0.15)" stroke="rgba(249,115,22,0.5)" stroke-width="1.5"/>
+      <!-- Arrows -->
+      <path d="M140,100 L168,100" fill="none" stroke="#5046e5" stroke-width="2" marker-end="url(#arr)"/>
+      <path d="M300,100 L328,100" fill="none" stroke="#5046e5" stroke-width="2" marker-end="url(#arr)"/>
+      <path d="M460,100 L488,100" fill="none" stroke="#f97316" stroke-width="2" marker-end="url(#arr)"/>
+      <path d="M620,100 L648,100" fill="none" stroke="#f97316" stroke-width="2" marker-end="url(#arr)"/>
+      <defs>
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#5046e5"/>
+        </marker>
+      </defs>
+      <!-- Content in each box -->
+      <text x="75" y="58" fill="#06ccd8" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Input Layer</text>
+      <text x="75" y="78" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Raw pixels</text>
+      <!-- Pixel grid representation -->
+      <g transform="translate(30,88)">
+        <rect x="0" y="0" width="8" height="8" fill="rgba(6,204,216,0.3)"/><rect x="9" y="0" width="8" height="8" fill="rgba(6,204,216,0.6)"/><rect x="18" y="0" width="8" height="8" fill="rgba(6,204,216,0.2)"/>
+        <rect x="27" y="0" width="8" height="8" fill="rgba(6,204,216,0.5)"/><rect x="36" y="0" width="8" height="8" fill="rgba(6,204,216,0.8)"/><rect x="45" y="0" width="8" height="8" fill="rgba(6,204,216,0.3)"/>
+        <rect x="0" y="9" width="8" height="8" fill="rgba(6,204,216,0.7)"/><rect x="9" y="9" width="8" height="8" fill="rgba(6,204,216,0.4)"/><rect x="18" y="9" width="8" height="8" fill="rgba(6,204,216,0.1)"/>
+        <rect x="27" y="9" width="8" height="8" fill="rgba(6,204,216,0.6)"/><rect x="36" y="9" width="8" height="8" fill="rgba(6,204,216,0.9)"/><rect x="45" y="9" width="8" height="8" fill="rgba(6,204,216,0.2)"/>
+      </g>
+      <text x="75" y="140" fill="#475569" font-size="10" font-family="JetBrains Mono" text-anchor="middle">255, 128, 64...</text>
+
+      <text x="235" y="58" fill="#7c74f5" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Hidden L1</text>
+      <text x="235" y="78" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Edges &amp; lines</text>
+      <line x1="185" y1="95" x2="210" y2="115" stroke="#7c74f5" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="220" y1="88" x2="220" y2="120" stroke="#7c74f5" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="240" y1="90" x2="260" y2="110" stroke="#7c74f5" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="195" y1="105" x2="230" y2="105" stroke="#7c74f5" stroke-width="2" stroke-linecap="round"/>
+
+      <text x="395" y="58" fill="#5046e5" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Hidden L2</text>
+      <text x="395" y="78" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Shapes (eyes, nose)</text>
+      <ellipse cx="355" cy="108" rx="12" ry="8" fill="none" stroke="#5046e5" stroke-width="2"/>
+      <ellipse cx="385" cy="108" rx="12" ry="8" fill="none" stroke="#5046e5" stroke-width="2"/>
+      <path d="M355,125 Q370,135 385,125" fill="none" stroke="#5046e5" stroke-width="2"/>
+      <line x1="370" y1="108" x2="370" y2="118" stroke="#5046e5" stroke-width="1.5"/>
+
+      <text x="555" y="58" fill="#f97316" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Hidden L3</text>
+      <text x="555" y="78" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Face features</text>
+      <circle cx="555" cy="110" r="28" fill="none" stroke="#f97316" stroke-width="2"/>
+      <ellipse cx="542" cy="105" rx="5" ry="4" fill="rgba(249,115,22,0.4)"/>
+      <ellipse cx="568" cy="105" rx="5" ry="4" fill="rgba(249,115,22,0.4)"/>
+      <path d="M542,120 Q555,128 568,120" fill="none" stroke="#f97316" stroke-width="1.5"/>
+
+      <text x="690" y="80" fill="#f97316" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Output</text>
+      <text x="690" y="98" fill="#0f172a" font-size="11" font-family="JetBrains Mono" text-anchor="middle">Cat</text>
+      <text x="690" y="114" fill="#475569" font-size="11" font-family="JetBrains Mono" text-anchor="middle">Dog</text>
+      <text x="690" y="130" fill="#475569" font-size="11" font-family="JetBrains Mono" text-anchor="middle">Bird</text>
+    </svg>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">⚡ Activation Functions</div>
+  <h2>Why neurons need activation functions</h2>
+  <p>Without an activation function, a million-layer network collapses into a single matrix multiplication. Activation functions add <strong>non-linearity</strong> — the ability to learn curves, not just straight lines.</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">The 3 Most Important Activation Functions</div>
+    <canvas id="activations-canvas" width="720" height="220" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Activation</th><th>Formula</th><th>Range</th><th>When to use</th><th>Problem?</th></tr></thead>
+      <tbody>
+        <tr><td>Sigmoid σ</td><td>1 / (1 + e⁻ˣ)</td><td>(0, 1)</td><td>Output layer for binary classification (probability)</td><td>Vanishing gradients for deep networks</td></tr>
+        <tr><td>Tanh</td><td>(eˣ - e⁻ˣ) / (eˣ + e⁻ˣ)</td><td>(-1, 1)</td><td>Hidden layers when negative outputs needed</td><td>Also has vanishing gradient issue</td></tr>
+        <tr><td>ReLU</td><td>max(0, x)</td><td>[0, ∞)</td><td>Hidden layers — default choice for most networks</td><td>Dead neurons (x &lt; 0 → always 0)</td></tr>
+        <tr><td>GELU</td><td>x · Φ(x)</td><td>(-∞, ∞)</td><td>Transformers — what GPT &amp; Claude use</td><td>More compute, but better performance</td></tr>
+        <tr><td>Softmax</td><td>eˣⁱ / Σeˣʲ</td><td>(0,1) sums to 1</td><td>Output layer when outputting a probability distribution</td><td>Only makes sense at final layer</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box box-baby">
+    <div class="box-label">👶 Why ReLU is magic</div>
+    <p>ReLU (Rectified Linear Unit) does the simplest possible thing: <strong>if x &lt; 0, output 0. If x &gt; 0, output x.</strong> That's it! But this simple non-linearity is enough for deep networks to learn almost anything. It also doesn't suffer from vanishing gradients like sigmoid, making it much better for training deep networks. GELU (used in transformers) is a smooth version of ReLU that performs even better.</p>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">💻 Code</div>
+  <h2>Building a neural network in PyTorch</h2>
+
+  <div class="annotated-block">
+    <div class="annotated-header">🧠 Multi-Layer Neural Network — <span class="hl">network.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> torch
+<span class="k">import</span> torch.nn <span class="k">as</span> nn
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+
+<span class="c"># ── Define the Network ────────────────</span>
+<span class="k">class</span> <span class="cl">DeepNeuralNetwork</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(<span class="self">self</span>, input_size, hidden_sizes, output_size):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+
+        <span class="c"># Build layers dynamically</span>
+        sizes = [input_size] + hidden_sizes + [output_size]
+        <span class="self">self</span>.layers = nn.<span class="cl">ModuleList</span>()
+
+        <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(sizes) - <span class="n">1</span>):
+            <span class="self">self</span>.layers.<span class="f">append</span>(nn.<span class="cl">Linear</span>(sizes[i], sizes[i+<span class="n">1</span>]))
+
+        <span class="c"># Dropout for regularization</span>
+        <span class="self">self</span>.dropout = nn.<span class="cl">Dropout</span>(p=<span class="n">0.2</span>)
+
+        <span class="c"># Layer normalization</span>
+        <span class="self">self</span>.norms = nn.<span class="cl">ModuleList</span>([
+            nn.<span class="cl">LayerNorm</span>(h) <span class="k">for</span> h <span class="k">in</span> hidden_sizes
+        ])
+
+    <span class="k">def</span> <span class="f">forward</span>(<span class="self">self</span>, x):
+        <span class="c"># Pass through each hidden layer</span>
+        <span class="k">for</span> i, layer <span class="k">in</span> <span class="f">enumerate</span>(<span class="self">self</span>.layers[:-<span class="n">1</span>]):
+            x = layer(x)              <span class="c"># Linear transform</span>
+            x = <span class="self">self</span>.norms[i](x)    <span class="c"># Normalize</span>
+            x = F.<span class="f">gelu</span>(x)           <span class="c"># Activate</span>
+            x = <span class="self">self</span>.dropout(x)     <span class="c"># Drop some neurons</span>
+
+        <span class="c"># Final output layer (no activation here)</span>
+        x = <span class="self">self</span>.layers[-<span class="n">1</span>](x)
+        <span class="k">return</span> x
+
+<span class="c"># ── Create the model ──────────────────</span>
+model = <span class="cl">DeepNeuralNetwork</span>(
+    input_size=<span class="n">784</span>,         <span class="c"># 28x28 image pixels</span>
+    hidden_sizes=[<span class="n">512</span>, <span class="n">256</span>, <span class="n">128</span>],
+    output_size=<span class="n">10</span>           <span class="c"># 10 digit classes</span>
+)
+
+<span class="c"># ── Inspect the model ─────────────────</span>
+total_params = <span class="f">sum</span>(p.<span class="f">numel</span>()
+    <span class="k">for</span> p <span class="k">in</span> model.<span class="f">parameters</span>()
+    <span class="k">if</span> p.requires_grad)
+
+<span class="f">print</span>(model)
+<span class="f">print</span>(<span class="s">f"Total parameters: </span>{total_params:,}<span class="s">"</span>)
+<span class="c"># → Total parameters: 535,818</span>
+
+<span class="c"># ── Test with random input ────────────</span>
+x = torch.<span class="f">randn</span>(<span class="n">1</span>, <span class="n">784</span>)   <span class="c"># 1 sample</span>
+output = model(x)
+<span class="f">print</span>(<span class="s">f"Output shape: </span>{output.shape}<span class="s">"</span>)
+<span class="c"># → Output shape: torch.Size([1, 10])</span>
+probabilities = F.<span class="f">softmax</span>(output, dim=-<span class="n">1</span>)
+<span class="f">print</span>(<span class="s">f"Predicted digit: </span>{probabilities.<span class="f">argmax</span>()}<span class="s">"</span>)</div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">class DeepNeuralNetwork(nn.Module)</div><p>All PyTorch models inherit from <code>nn.Module</code>. This gives you automatic parameter tracking, GPU support, <code>.parameters()</code> for the optimizer, and <code>.state_dict()</code> for saving.</p></div>
+        <div class="anno-item"><div class="anno-line">nn.Linear(sizes[i], sizes[i+1])</div><p>A fully-connected layer. Creates a weight matrix of shape [output, input] and a bias vector of shape [output]. This is the core computational unit — it does: <code>output = input @ weight.T + bias</code></p></div>
+        <div class="anno-item"><div class="anno-line">nn.Dropout(p=0.2)</div><p>During training, randomly zeros 20% of neurons' outputs. Forces the network to not rely on any single neuron — improves generalization. Turned off automatically during <code>model.eval()</code>.</p></div>
+        <div class="anno-item"><div class="anno-line">nn.LayerNorm(h)</div><p>Normalizes activations to have mean≈0 and std≈1 within each layer. This stabilizes training drastically — without it, deep networks often diverge or train very slowly. Critical in transformers.</p></div>
+        <div class="anno-item"><div class="anno-line">F.gelu(x)</div><p>GELU activation — smoother than ReLU, used in BERT, GPT, and Claude. The formula is <code>x * Φ(x)</code> where Φ is the cumulative normal distribution. In practice: slightly better than ReLU for transformers.</p></div>
+        <div class="anno-item"><div class="anno-line">F.softmax(output, dim=-1)</div><p>Converts raw scores (logits) into probabilities that sum to 1. Applied to the output to get "probability of each digit". The digit with highest probability is the prediction.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">📐 Parameters</div>
+  <h2>How many parameters does a network have?</h2>
+  <p>Parameters = weights + biases. Every connection between neurons is a weight. Every neuron has a bias. Here's how to count:</p>
+  <div class="formula">Layer params = (input_size × output_size) + output_size</div>
+  <div class="box box-info">
+    <div class="box-label">💡 Concrete Example</div>
+    <p>A layer going from 784 → 512 has: <strong>(784 × 512) + 512 = 401,920 parameters</strong>. A 512 → 256 layer has (512×256)+256 = 131,328. Our whole example model has 535,818 parameters. GPT-3 has 175 billion. Claude 3 Opus has an estimated ~2 trillion. Each parameter is a floating-point number that gets updated during training.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-val">535K</div><div class="stat-label">Our example model (this chapter)</div></div>
+    <div class="stat"><div class="stat-val">175B</div><div class="stat-label">GPT-3 parameters</div></div>
+    <div class="stat"><div class="stat-val">~2T</div><div class="stat-label">Estimated Claude 3 Opus</div></div>
+    <div class="stat"><div class="stat-val">4 bytes</div><div class="stat-label">Per parameter (float32)</div></div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 03</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Networks = stacked layers of neurons</h4><p>Input → Hidden (many) → Output. Each layer transforms data into a new representation. Early layers = simple features. Later layers = complex abstractions.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Activation functions add non-linearity</h4><p>Without them, deep networks are useless. ReLU is the workhorse. GELU is what modern transformers use. Softmax converts outputs to probabilities.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>More parameters = more capacity</h4><p>Each weight is a number the model can tune. More parameters = ability to learn more complex patterns. But also: more data needed, more compute, risk of overfitting.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><h4>nn.Module is PyTorch's building block</h4><p>Subclass it to define any network. Define layers in <code>__init__</code>, connect them in <code>forward</code>. PyTorch handles automatic differentiation (backprop) for you.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="02-data.html" class="fnav-btn"><span class="fn-label">← Chapter 02</span><span class="fn-title">Data &amp; Patterns</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div>
+  <a href="04-forward-pass.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Forward Pass</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Animated neural network canvas
+drawNeuralNetwork('nn-canvas', { layers:[4,6,6,4,3], width:720, height:320, nodeR:14 });
+
+// Activation functions canvas
+(function(){
+  const c = document.getElementById('activations-canvas');
+  if(!c) return;
+  const ctx = c.getContext('2d');
+  const W=c.width, H=c.height;
+  const pad=40, plotW=(W-pad*3)/3, plotH=H-60;
+
+  function drawAct(offsetX, name, fn, color, xRange){
+    // Background
+    ctx.fillStyle='rgba(248,250,255,0.7)';
+    ctx.beginPath(); ctx.roundRect(offsetX,10,plotW,plotH,8); ctx.fill();
+    ctx.strokeStyle=color; ctx.globalAlpha=0.3; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.roundRect(offsetX,10,plotW,plotH,8); ctx.stroke();
+    ctx.globalAlpha=1;
+    // Axes
+    const cx=offsetX+plotW/2, cy=10+plotH/2;
+    ctx.strokeStyle='rgba(26,26,52,0.8)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(offsetX+8,cy); ctx.lineTo(offsetX+plotW-8,cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,18); ctx.lineTo(cx,10+plotH-8); ctx.stroke();
+    // Plot
+    ctx.beginPath();
+    let first=true;
+    for(let px=0;px<plotW;px++){
+      const x=xRange[0]+(xRange[1]-xRange[0])*(px/plotW);
+      const y=fn(x);
+      const sy=cy-(y/(xRange[1]))*plotH*0.35;
+      const sx=offsetX+px;
+      if(first){ctx.moveTo(sx,sy);first=false;}else{ctx.lineTo(sx,sy);}
+    }
+    ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.stroke();
+    // Label
+    ctx.fillStyle=color; ctx.font='bold 13px Space Grotesk,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(name, offsetX+plotW/2, 10+plotH+20);
+  }
+
+  ctx.clearRect(0,0,W,H);
+  const x0=pad;
+  const x1=pad*2+plotW;
+  const x2=pad*3+plotW*2;
+  drawAct(x0,'Sigmoid σ(x)', z=>1/(1+Math.exp(-z)), '#06ccd8',[-5,5]);
+  drawAct(x1,'ReLU max(0,x)', z=>Math.max(0,z), '#5046e5',[-5,5]);
+  drawAct(x2,'GELU', z=>z*0.5*(1+Math.tanh(Math.sqrt(2/Math.PI)*(z+0.044715*z*z*z))), '#f97316',[-5,5]);
+})();
+</script>
+</body>
+</html>

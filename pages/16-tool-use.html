@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>16 — AI Tools & Agents | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<style>
+.tool-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; margin:10px 0; display:flex; gap:16px; align-items:flex-start; box-shadow:var(--shadow); transition:all .2s; }
+.tool-card:hover { border-color:var(--primary-l); box-shadow:var(--shadow-md); transform:translateX(3px); }
+.tc-icon { font-size:36px; flex-shrink:0; }
+.tc-body h4 { font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:700; margin-bottom:5px; color:var(--text); }
+.tc-body p { font-size:13.5px; color:var(--text-dim); line-height:1.6; }
+.tc-tags { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+.flow-step { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin:6px 0; display:flex; gap:14px; align-items:flex-start; position:relative; box-shadow:var(--shadow); }
+.flow-step::before { content:''; position:absolute; left:30px; top:100%; width:2px; height:6px; background:var(--border2); }
+.flow-step:last-child::before { display:none; }
+.fs-badge { min-width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; flex-shrink:0; }
+.fs-body h5 { font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:700; color:var(--text); margin-bottom:3px; }
+.fs-body p { font-size:12.5px; color:var(--text-dim); line-height:1.5; }
+.fs-code { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--secondary); background:var(--sec-dim); padding:4px 8px; border-radius:5px; margin-top:5px; display:inline-block; }
+.live-demo { background:linear-gradient(135deg,var(--primary-dim),var(--sec-dim)); border:1px solid rgba(79,70,229,.2); border-radius:14px; padding:24px; margin:22px 0; }
+.demo-header { font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:700; color:var(--primary); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+.demo-header::before { content:'🔴'; font-size:10px; }
+.chat-msg { border-radius:10px; padding:12px 16px; margin:8px 0; font-size:14px; line-height:1.6; max-width:90%; }
+.chat-user { background:var(--primary); color:white; margin-left:auto; border-bottom-right-radius:2px; }
+.chat-ai { background:var(--surface); border:1px solid var(--border); color:var(--text); border-bottom-left-radius:2px; box-shadow:var(--shadow); }
+.chat-tool { background:var(--ok-dim); border:1px solid rgba(22,163,74,.2); color:var(--ok); border-radius:8px; padding:10px 14px; margin:6px 0; font-family:'JetBrains Mono',monospace; font-size:12px; }
+.chat-result { background:var(--sec-dim); border:1px solid rgba(8,145,178,.2); color:var(--secondary); border-radius:8px; padding:10px 14px; margin:6px 0; font-size:12.5px; }
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 16 · Advanced · New</div>
+  <h1><span class="grad">AI Tools</span><br><span class="grad">&amp; Agents</span></h1>
+  <p class="subtitle">A language model alone can only generate text. But give it tools — web search, code execution, image generation, APIs — and it becomes an agent that can browse, build, create, and act in the real world. Here's exactly how it works.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 35 min</span>
+    <span class="hero-tag"><span>🔧</span> Function calling</span>
+    <span class="hero-tag"><span>🤖</span> Agents</span>
+    <span class="hero-tag"><span>💻</span> Full code</span>
+    <span class="hero-tag"><span>🎓</span> Training tool use</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<!-- ===== SECTION 1: What are Tools? ===== -->
+<section class="section fade-up">
+  <div class="section-label">🐣 The Core Idea</div>
+  <h2>Why a language model needs tools</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Imagine a brilliant professor who knows everything up to 2024 — but is locked in a room with no windows. You can ask them anything, but they can't look anything up, can't write and run code, can't draw a picture, and can't call anyone. That's a base LLM. <strong>Now give that professor a computer, internet access, a calculator, a camera, and a phone.</strong> Suddenly they can search the web for today's news, write and run real programs, generate images from descriptions, and call external services. <strong>That's an AI with tools.</strong> The model is still the brain — the tools are the hands.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">LLM + Tools = Agent — The fundamental architecture shift</div>
+    <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+      <!-- Left: Base LLM -->
+      <rect x="10" y="20" width="200" height="200" rx="12" fill="rgba(79,70,229,0.06)" stroke="rgba(79,70,229,0.25)" stroke-width="1.5"/>
+      <text x="110" y="50" fill="#4f46e5" font-size="13" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Base LLM</text>
+      <text x="110" y="75" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="middle">Input: Text</text>
+      <rect x="40" y="88" width="140" height="28" rx="6" fill="rgba(79,70,229,0.1)" stroke="rgba(79,70,229,0.2)" stroke-width="1"/>
+      <text x="110" y="107" fill="#4f46e5" font-size="11" font-family="JetBrains Mono" text-anchor="middle">Transformer Layers</text>
+      <text x="110" y="135" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Knowledge cutoff: 2024</text>
+      <text x="110" y="152" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Cannot run code</text>
+      <text x="110" y="169" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Cannot browse web</text>
+      <text x="110" y="186" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Cannot generate images</text>
+      <text x="110" y="210" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="middle">Output: Text only</text>
+
+      <!-- Plus sign -->
+      <text x="220" y="126" fill="#94a3b8" font-size="28" font-family="JetBrains Mono" text-anchor="middle">+</text>
+
+      <!-- Middle: Tools -->
+      <rect x="240" y="20" width="170" height="200" rx="12" fill="rgba(8,145,178,0.06)" stroke="rgba(8,145,178,0.25)" stroke-width="1.5"/>
+      <text x="325" y="50" fill="#0891b2" font-size="13" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Tools</text>
+      <rect x="255" y="62" width="140" height="22" rx="5" fill="rgba(8,145,178,0.1)"/>
+      <text x="325" y="77" fill="#0891b2" font-size="11" font-family="DM Sans" text-anchor="middle">🔍 Web Search</text>
+      <rect x="255" y="90" width="140" height="22" rx="5" fill="rgba(8,145,178,0.1)"/>
+      <text x="325" y="105" fill="#0891b2" font-size="11" font-family="DM Sans" text-anchor="middle">💻 Code Execution</text>
+      <rect x="255" y="118" width="140" height="22" rx="5" fill="rgba(8,145,178,0.1)"/>
+      <text x="325" y="133" fill="#0891b2" font-size="11" font-family="DM Sans" text-anchor="middle">🖼️ Image Generation</text>
+      <rect x="255" y="146" width="140" height="22" rx="5" fill="rgba(8,145,178,0.1)"/>
+      <text x="325" y="161" fill="#0891b2" font-size="11" font-family="DM Sans" text-anchor="middle">📁 File Read/Write</text>
+      <rect x="255" y="174" width="140" height="22" rx="5" fill="rgba(8,145,178,0.1)"/>
+      <text x="325" y="189" fill="#0891b2" font-size="11" font-family="DM Sans" text-anchor="middle">🌐 API Calls</text>
+      <rect x="255" y="202" width="140" height="14" rx="4" fill="rgba(8,145,178,0.1)"/>
+      <text x="325" y="213" fill="#0891b2" font-size="10" font-family="DM Sans" text-anchor="middle">Audio/Video Gen + more…</text>
+
+      <!-- Equals -->
+      <text x="425" y="126" fill="#94a3b8" font-size="28" font-family="JetBrains Mono" text-anchor="middle">=</text>
+
+      <!-- Right: Agent -->
+      <rect x="450" y="20" width="260" height="200" rx="12" fill="rgba(234,88,12,0.06)" stroke="rgba(234,88,12,0.3)" stroke-width="2"/>
+      <text x="580" y="50" fill="#ea580c" font-size="14" font-family="Space Grotesk" font-weight="800" text-anchor="middle">🤖 AI Agent</text>
+      <text x="580" y="74" fill="#475569" font-size="11" font-family="DM Sans" text-anchor="middle">✓ Search for today's news</text>
+      <text x="580" y="93" fill="#475569" font-size="11" font-family="DM Sans" text-anchor="middle">✓ Write &amp; run Python code</text>
+      <text x="580" y="112" fill="#475569" font-size="11" font-family="DM Sans" text-anchor="middle">✓ Create images from text</text>
+      <text x="580" y="131" fill="#475569" font-size="11" font-family="DM Sans" text-anchor="middle">✓ Build a complete website</text>
+      <text x="580" y="150" fill="#475569" font-size="11" font-family="DM Sans" text-anchor="middle">✓ Compose &amp; send emails</text>
+      <text x="580" y="169" fill="#475569" font-size="11" font-family="DM Sans" text-anchor="middle">✓ Generate audio/video</text>
+      <text x="580" y="188" fill="#475569" font-size="11" font-family="DM Sans" text-anchor="middle">✓ Chain multiple tasks together</text>
+      <text x="580" y="212" fill="#ea580c" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Output: Real-world actions + artifacts</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ===== SECTION 2: Types of Tools ===== -->
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">🧰 Tool Categories</div>
+  <h2>Every type of tool AI can use</h2>
+
+  <div class="tool-card">
+    <div class="tc-icon">🔍</div>
+    <div class="tc-body">
+      <h4>Web Search — Real-time information</h4>
+      <p>The model sends a query to a search engine (Google, Bing, etc.) and receives web results. Solves the knowledge cutoff problem — Claude can find out what happened today. Used for: current events, live prices, recent research, fact-checking. Claude's web search tool returns snippets + URLs which it reads and synthesizes.</p>
+      <div class="tc-tags"><span class="tag">Retrieval</span><span class="tag">Real-time</span><span class="tag">Read-only</span></div>
+    </div>
+  </div>
+
+  <div class="tool-card">
+    <div class="tc-icon">💻</div>
+    <div class="tc-body">
+      <h4>Code Execution — Run Python, JS, bash in a sandbox</h4>
+      <p>The model writes code and a secure sandbox runs it, returning stdout/stderr/files. This is how Claude can do real math, plot charts, process uploaded CSVs, run data analysis, and build working prototypes. The sandbox is isolated — no network, limited filesystem, time-limited. Used for: analysis, calculations, data viz, testing algorithms.</p>
+      <div class="tc-tags"><span class="tag">Python</span><span class="tag">JavaScript</span><span class="tag">Bash</span><span class="tag">Sandboxed</span></div>
+    </div>
+  </div>
+
+  <div class="tool-card">
+    <div class="tc-icon">🖼️</div>
+    <div class="tc-body">
+      <h4>Image Generation — Text → image via diffusion models</h4>
+      <p>The LLM writes a detailed image prompt and calls an image generation API (DALL-E, Stable Diffusion, Midjourney). The generated image is returned and shown to the user. The LLM doesn't generate images directly — it <em>orchestrates</em> a specialized image model. This is multi-modal tool use.</p>
+      <div class="tc-tags"><span class="tag">DALL-E 3</span><span class="tag">Stable Diffusion</span><span class="tag">Multi-modal</span></div>
+    </div>
+  </div>
+
+  <div class="tool-card">
+    <div class="tc-icon">🎵</div>
+    <div class="tc-body">
+      <h4>Audio Generation — Text → speech or music</h4>
+      <p>The LLM calls a TTS (text-to-speech) or music generation API. Examples: ElevenLabs for voice cloning, Suno/Udio for music, OpenAI TTS. The LLM controls voice, tone, language, and structure — the specialized audio model handles acoustic generation.</p>
+      <div class="tc-tags"><span class="tag">TTS</span><span class="tag">Music Gen</span><span class="tag">ElevenLabs</span></div>
+    </div>
+  </div>
+
+  <div class="tool-card">
+    <div class="tc-icon">🎬</div>
+    <div class="tc-body">
+      <h4>Video Generation — Text/image → video clips</h4>
+      <p>Calls models like Sora, Runway Gen-3, or Kling to generate video from text descriptions or image inputs. The LLM plans the scene, writes the prompt, calls the API, and may chain multiple clips together. Video generation is emerging — latency is high (minutes per clip) but capabilities are advancing rapidly.</p>
+      <div class="tc-tags"><span class="tag">Sora</span><span class="tag">Runway</span><span class="tag">Kling</span><span class="tag">Emerging</span></div>
+    </div>
+  </div>
+
+  <div class="tool-card">
+    <div class="tc-icon">📁</div>
+    <div class="tc-body">
+      <h4>File System — Read, write, and process files</h4>
+      <p>The model can read uploaded files (PDFs, images, CSVs, code), write new files, and create downloadable artifacts. Claude's computer use feature extends this to controlling a full desktop. Used for: document processing, code editing, data extraction, report generation.</p>
+      <div class="tc-tags"><span class="tag">PDF</span><span class="tag">CSV</span><span class="tag">Read/Write</span><span class="tag">Artifacts</span></div>
+    </div>
+  </div>
+
+  <div class="tool-card">
+    <div class="tc-icon">🌐</div>
+    <div class="tc-body">
+      <h4>External APIs — Connect to any service</h4>
+      <p>The model calls third-party APIs with formatted JSON requests. Examples: send an email (Gmail API), create a task (Asana), query a database, post to Slack, fetch weather, book a calendar event. The model acts as an orchestrator — it knows when to call which API and how to format the request.</p>
+      <div class="tc-tags"><span class="tag">REST API</span><span class="tag">Gmail</span><span class="tag">Slack</span><span class="tag">Database</span></div>
+    </div>
+  </div>
+
+  <div class="tool-card">
+    <div class="tc-icon">🧠</div>
+    <div class="tc-body">
+      <h4>RAG — Retrieval Augmented Generation</h4>
+      <p>A special tool: vector search over a knowledge base. The query is embedded, similar documents are retrieved, and their content is injected into the prompt. This gives the model access to private company data, documentation, or domain knowledge without retraining. Used in almost every enterprise AI deployment.</p>
+      <div class="tc-tags"><span class="tag">Vector DB</span><span class="tag">Pinecone</span><span class="tag">Weaviate</span><span class="tag">No retraining</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 3: How Tool Use Works ===== -->
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">⚙️ Mechanics</div>
+  <h2>How function calling actually works — step by step</h2>
+  <p>Tool use (also called "function calling") works through a special structured protocol in the conversation. Here's exactly what happens when Claude uses a web search tool:</p>
+
+  <div class="live-demo">
+    <div class="demo-header">Live Example — Claude using web search to answer a current events question</div>
+    <div class="chat-msg chat-user">What is the current price of Nvidia stock?</div>
+    <div style="font-size:11px;color:var(--text-mute);font-family:'JetBrains Mono',monospace;margin:6px 0 2px;">← Claude's internal reasoning: "I don't have current stock prices. I should call the web_search tool."</div>
+    <div class="chat-tool">🔧 TOOL CALL: web_search<br>{ "query": "Nvidia NVDA stock price today" }</div>
+    <div class="chat-result">📥 TOOL RESULT:<br>NVDA: $875.35 (+2.3%) as of market close June 17 2026<br>Source: finance.yahoo.com/quote/NVDA</div>
+    <div style="font-size:11px;color:var(--text-mute);font-family:'JetBrains Mono',monospace;margin:6px 0 2px;">← Claude sees the result and generates the final response:</div>
+    <div class="chat-msg chat-ai">Nvidia (NVDA) is currently trading at <strong>$875.35</strong>, up 2.3% today. Note that stock prices change constantly — this reflects the most recent market data I retrieved.</div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Function Calling Protocol — The 6-Step Cycle</div>
+    <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+      <!-- Steps in a flow -->
+      <!-- Step 1: User sends message -->
+      <rect x="10" y="20" width="320" height="44" rx="8" fill="rgba(79,70,229,0.08)" stroke="rgba(79,70,229,0.25)" stroke-width="1.5"/>
+      <text x="170" y="39" fill="#4f46e5" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">① User sends message</text>
+      <text x="170" y="54" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">"What's the stock price of NVDA?"</text>
+      <path d="M170,64 L170,84" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#ta16)"/>
+
+      <!-- Step 2: LLM + tool definitions -->
+      <rect x="10" y="86" width="320" height="44" rx="8" fill="rgba(79,70,229,0.12)" stroke="rgba(79,70,229,0.35)" stroke-width="1.5"/>
+      <text x="170" y="105" fill="#4f46e5" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">② Prompt includes tool definitions</text>
+      <text x="170" y="120" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">System: "You have: web_search(query: str) → results"</text>
+      <path d="M170,130 L170,150" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#ta16)"/>
+
+      <!-- Step 3: LLM generates tool call -->
+      <rect x="10" y="152" width="320" height="44" rx="8" fill="rgba(8,145,178,0.1)" stroke="rgba(8,145,178,0.3)" stroke-width="1.5"/>
+      <text x="170" y="171" fill="#0891b2" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">③ LLM outputs a tool call (not text)</text>
+      <text x="170" y="186" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">{"type":"tool_use","name":"web_search","input":{...}}</text>
+      <path d="M170,196 L170,216" stroke="#0891b2" stroke-width="1.5" marker-end="url(#ta16b)"/>
+
+      <!-- Step 4: System executes tool -->
+      <rect x="10" y="218" width="320" height="44" rx="8" fill="rgba(22,163,74,0.08)" stroke="rgba(22,163,74,0.25)" stroke-width="1.5"/>
+      <text x="170" y="237" fill="#16a34a" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">④ YOUR CODE executes the tool</text>
+      <text x="170" y="252" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">result = web_search("NVDA stock price today")</text>
+
+      <!-- Right side steps -->
+      <path d="M332,240 L380,240" stroke="#16a34a" stroke-width="1.5" marker-end="url(#ta16c)"/>
+
+      <!-- Step 5: Result added to context -->
+      <rect x="382" y="218" width="330" height="44" rx="8" fill="rgba(8,145,178,0.1)" stroke="rgba(8,145,178,0.3)" stroke-width="1.5"/>
+      <text x="547" y="237" fill="#0891b2" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">⑤ Result added to conversation</text>
+      <text x="547" y="252" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">[tool_result: "NVDA: $875.35 (+2.3%)"]</text>
+      <path d="M547,218 L547,174" stroke="#0891b2" stroke-width="1.5" marker-end="url(#ta16b)"/>
+
+      <!-- Step 6: LLM generates final response -->
+      <rect x="382" y="86" width="330" height="84" rx="8" fill="rgba(234,88,12,0.08)" stroke="rgba(234,88,12,0.25)" stroke-width="1.5"/>
+      <text x="547" y="110" fill="#ea580c" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">⑥ LLM generates final response</text>
+      <text x="547" y="130" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Uses the tool result to craft a helpful</text>
+      <text x="547" y="145" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">natural language response to the user.</text>
+      <text x="547" y="163" fill="#ea580c" font-size="10" font-family="JetBrains Mono" text-anchor="middle">"NVDA is at $875.35, up 2.3% today…"</text>
+
+      <defs>
+        <marker id="ta16" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4f46e5"/></marker>
+        <marker id="ta16b" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0891b2"/></marker>
+        <marker id="ta16c" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#16a34a"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="box box-warn">
+    <div class="box-label">⚠️ Critical Understanding</div>
+    <p><strong>The LLM does NOT execute the tools.</strong> The LLM outputs a structured JSON object describing <em>which tool to call and with what arguments</em>. Your application code reads this, executes the real tool (calls the API, runs the code, etc.), and feeds the result back into the conversation. The LLM is the planner; your code is the executor. This separation is fundamental to how ALL agentic AI works.</p>
+  </div>
+</section>
+
+<!-- ===== SECTION 4: Does the model need to be trained? ===== -->
+<section class="section fade-up">
+  <div class="section-label">🎓 Training for Tool Use</div>
+  <h2>Does the AI need special training to use tools?</h2>
+  <p>This is the question most people ask. The answer is: <strong>yes, but in a specific way.</strong></p>
+
+  <div class="compare">
+    <div class="compare-col">
+      <h4>❌ What the model does NOT learn during pretraining</h4>
+      <ul>
+        <li>How to call your specific tool</li>
+        <li>Your API's exact JSON schema</li>
+        <li>When to use web_search vs code_execution</li>
+        <li>How your tool's results are formatted</li>
+        <li>Which tools exist in your application</li>
+      </ul>
+    </div>
+    <div class="compare-col">
+      <h4>✅ What IS learned during training</h4>
+      <ul>
+        <li>General concept of function/tool calling</li>
+        <li>How to output valid JSON</li>
+        <li>Pattern: "need info → call tool → use result"</li>
+        <li>How to reason about tool availability</li>
+        <li>When to use tools vs answer from memory</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box box-info">
+    <div class="box-label">💡 How tool use training works</div>
+    <p>During Claude's fine-tuning phase, Anthropic included thousands of examples of tool use interactions in the training data. These examples show the pattern: <em>user asks question → model decides to call tool → model formats the call correctly → model receives result → model uses result to answer.</em> The model learns this <em>meta-skill</em> — not specific tools, but the general ability to use any tool described in the system prompt. This is why Claude can use a tool it's never seen before, as long as you describe it clearly.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">How Tool Use Is Learned — Training Data Includes Tool Examples</div>
+    <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Pretraining -->
+      <rect x="10" y="20" width="220" height="180" rx="10" fill="rgba(79,70,229,0.05)" stroke="rgba(79,70,229,0.2)" stroke-width="1.5"/>
+      <text x="120" y="45" fill="#4f46e5" font-size="12" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Pretraining</text>
+      <text x="120" y="68" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Billions of examples of</text>
+      <text x="120" y="84" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">humans calling functions,</text>
+      <text x="120" y="100" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">using APIs in docs, Stack</text>
+      <text x="120" y="116" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Overflow code snippets,</text>
+      <text x="120" y="132" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">GitHub repos with API calls</text>
+      <rect x="30" y="150" width="180" height="36" rx="6" fill="rgba(79,70,229,0.1)"/>
+      <text x="120" y="166" fill="#4f46e5" font-size="10" font-family="DM Sans" text-anchor="middle">Model learns: "functions</text>
+      <text x="120" y="180" fill="#4f46e5" font-size="10" font-family="DM Sans" text-anchor="middle">take params, return values"</text>
+
+      <!-- Arrow -->
+      <path d="M232,110 L268,110" fill="none" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#ta16)"/>
+
+      <!-- SFT -->
+      <rect x="270" y="20" width="220" height="180" rx="10" fill="rgba(8,145,178,0.05)" stroke="rgba(8,145,178,0.2)" stroke-width="1.5"/>
+      <text x="380" y="45" fill="#0891b2" font-size="12" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Fine-tuning (SFT)</text>
+      <text x="380" y="68" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Explicit tool-use examples:</text>
+      <rect x="285" y="78" width="190" height="80" rx="6" fill="rgba(8,145,178,0.08)" stroke="rgba(8,145,178,0.2)" stroke-width="1"/>
+      <text x="380" y="97" fill="#0891b2" font-size="9" font-family="JetBrains Mono" text-anchor="middle">User: "find today's weather"</text>
+      <text x="380" y="113" fill="#16a34a" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Tool: weather_api("London")</text>
+      <text x="380" y="129" fill="#ea580c" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Result: {"temp":18,"rain":false}</text>
+      <text x="380" y="145" fill="#475569" font-size="9" font-family="JetBrains Mono" text-anchor="middle">AI: "It's 18°C, no rain today"</text>
+      <rect x="285" y="166" width="190" height="22" rx="6" fill="rgba(8,145,178,0.1)"/>
+      <text x="380" y="181" fill="#0891b2" font-size="10" font-family="DM Sans" text-anchor="middle">~100K diverse tool examples</text>
+
+      <!-- Arrow -->
+      <path d="M492,110 L528,110" fill="none" stroke="#0891b2" stroke-width="1.5" marker-end="url(#ta16b)"/>
+
+      <!-- Result -->
+      <rect x="530" y="20" width="180" height="180" rx="10" fill="rgba(22,163,74,0.05)" stroke="rgba(22,163,74,0.2)" stroke-width="1.5"/>
+      <text x="620" y="45" fill="#16a34a" font-size="12" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Capability</text>
+      <text x="620" y="75" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">✓ Knows when to call tools</text>
+      <text x="620" y="95" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">✓ Formats JSON correctly</text>
+      <text x="620" y="115" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">✓ Uses results naturally</text>
+      <text x="620" y="135" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">✓ Handles errors gracefully</text>
+      <text x="620" y="155" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">✓ Chains multiple tools</text>
+      <text x="620" y="178" fill="#16a34a" font-size="10" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Works with ANY new tool!</text>
+    </svg>
+  </div>
+</section>
+
+<!-- ===== SECTION 5: Full Code ===== -->
+<section class="section fade-up">
+  <div class="section-label">💻 Complete Code</div>
+  <h2>Building a tool-using AI agent from scratch</h2>
+
+  <div class="annotated-block">
+    <div class="annotated-header">🔧 Complete Tool-Use Agent — <span class="hl">agent.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> anthropic, json, subprocess, requests
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+
+client = anthropic.<span class="cl">Anthropic</span>()
+
+<span class="c"># ── 1. Define your tools ─────────────────</span>
+TOOLS = [
+  {
+    <span class="s">"name"</span>: <span class="s">"web_search"</span>,
+    <span class="s">"description"</span>: <span class="s">"Search the web for current info"</span>,
+    <span class="s">"input_schema"</span>: {
+      <span class="s">"type"</span>: <span class="s">"object"</span>,
+      <span class="s">"properties"</span>: {
+        <span class="s">"query"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"description"</span>: <span class="s">"Search query"</span>}
+      },
+      <span class="s">"required"</span>: [<span class="s">"query"</span>]
+    }
+  },
+  {
+    <span class="s">"name"</span>: <span class="s">"run_python"</span>,
+    <span class="s">"description"</span>: <span class="s">"Execute Python code and return output"</span>,
+    <span class="s">"input_schema"</span>: {
+      <span class="s">"type"</span>: <span class="s">"object"</span>,
+      <span class="s">"properties"</span>: {
+        <span class="s">"code"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"description"</span>: <span class="s">"Python code"</span>}
+      },
+      <span class="s">"required"</span>: [<span class="s">"code"</span>]
+    }
+  },
+  {
+    <span class="s">"name"</span>: <span class="s">"generate_image"</span>,
+    <span class="s">"description"</span>: <span class="s">"Create image from text description"</span>,
+    <span class="s">"input_schema"</span>: {
+      <span class="s">"type"</span>: <span class="s">"object"</span>,
+      <span class="s">"properties"</span>: {
+        <span class="s">"prompt"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>},
+        <span class="s">"size"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"default"</span>: <span class="s">"1024x1024"</span>}
+      },
+      <span class="s">"required"</span>: [<span class="s">"prompt"</span>]
+    }
+  }
+]
+
+<span class="c"># ── 2. Implement each tool ────────────────</span>
+<span class="k">def</span> <span class="f">execute_tool</span>(name, inputs):
+    <span class="k">if</span> name == <span class="s">"web_search"</span>:
+        <span class="c"># Real: call a search API (SerpAPI, Tavily, etc.)</span>
+        resp = requests.<span class="f">get</span>(
+          <span class="s">f"https://api.tavily.com/search"</span>,
+          params={<span class="s">"q"</span>: inputs[<span class="s">"query"</span>], <span class="s">"key"</span>: API_KEY}
+        )
+        <span class="k">return</span> json.<span class="f">dumps</span>(resp.<span class="f">json</span>()[<span class="s">"results"</span>][:<span class="n">3</span>])
+
+    <span class="k">elif</span> name == <span class="s">"run_python"</span>:
+        <span class="c"># Sandboxed execution</span>
+        result = subprocess.<span class="f">run</span>(
+          [<span class="s">"python3"</span>, <span class="s">"-c"</span>, inputs[<span class="s">"code"</span>]],
+          capture_output=<span class="b">True</span>, text=<span class="b">True</span>, timeout=<span class="n">10</span>
+        )
+        <span class="k">return</span> result.stdout <span class="k">or</span> result.stderr
+
+    <span class="k">elif</span> name == <span class="s">"generate_image"</span>:
+        <span class="c"># Call DALL-E or Stable Diffusion API</span>
+        resp = openai_client.images.<span class="f">generate</span>(
+          model=<span class="s">"dall-e-3"</span>,
+          prompt=inputs[<span class="s">"prompt"</span>],
+          size=inputs.<span class="f">get</span>(<span class="s">"size"</span>, <span class="s">"1024x1024"</span>)
+        )
+        <span class="k">return</span> <span class="s">f"Image URL: </span>{resp.data[<span class="n">0</span>].url}<span class="s">"</span>
+
+<span class="c"># ── 3. The agent loop ─────────────────────</span>
+<span class="k">def</span> <span class="f">run_agent</span>(user_message):
+    messages = [{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: user_message}]
+
+    <span class="k">while</span> <span class="b">True</span>:
+        <span class="c"># Call Claude with tools available</span>
+        response = client.messages.<span class="f">create</span>(
+          model=<span class="s">"claude-sonnet-4-6"</span>,
+          max_tokens=<span class="n">4096</span>,
+          tools=TOOLS,
+          messages=messages
+        )
+
+        <span class="c"># If Claude is done (no more tool calls)</span>
+        <span class="k">if</span> response.stop_reason == <span class="s">"end_turn"</span>:
+            <span class="k">return</span> response.content[<span class="n">0</span>].text
+
+        <span class="c"># Process tool calls</span>
+        tool_results = []
+        <span class="k">for</span> block <span class="k">in</span> response.content:
+          <span class="k">if</span> block.type == <span class="s">"tool_use"</span>:
+            result = <span class="f">execute_tool</span>(block.name, block.input)
+            tool_results.<span class="f">append</span>({
+              <span class="s">"type"</span>: <span class="s">"tool_result"</span>,
+              <span class="s">"tool_use_id"</span>: block.id,
+              <span class="s">"content"</span>: result
+            })
+
+        <span class="c"># Add Claude's response + tool results to history</span>
+        messages.<span class="f">append</span>({<span class="s">"role"</span>: <span class="s">"assistant"</span>, <span class="s">"content"</span>: response.content})
+        messages.<span class="f">append</span>({<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: tool_results})
+        <span class="c"># Loop: Claude will see results &amp; continue</span>
+
+<span class="c"># ── 4. Use the agent ──────────────────────</span>
+result = <span class="f">run_agent</span>(<span class="s">"What's the NVDA stock price? And calculate what $10,000 invested would be worth today if it was $400 a year ago."</span>)
+<span class="f">print</span>(result)
+<span class="c"># → Claude searches web for NVDA price,</span>
+<span class="c">#   runs Python to calculate the return,</span>
+<span class="c">#   and gives you a natural language answer</span></div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">TOOLS = [{"name":..., "input_schema":...}]</div><p>Tools are described as JSON Schema objects. The model reads these at the start of every request. This description is what lets it call <em>any</em> tool — no training needed for your specific tool, just a clear description of what it does and what parameters it takes.</p></div>
+        <div class="anno-item"><div class="anno-line">def execute_tool(name, inputs)</div><p>This is YOUR code — the model never executes anything directly. It outputs a tool call; your code runs the actual function. This separation is critical for security: you control what the AI can actually do in the real world.</p></div>
+        <div class="anno-item"><div class="anno-line">while True: (agent loop)</div><p>An agent runs in a loop until the model says it's done (<code>stop_reason == "end_turn"</code>). The model can call tools multiple times in sequence: search → analyze → calculate → generate image. Each loop iteration: model plans → tool executes → result feeds back → model continues.</p></div>
+        <div class="anno-item"><div class="anno-line">messages.append(tool_results)</div><p>Tool results go back into the conversation history as a special <code>tool_result</code> message. The model sees these results and can: (a) give a final answer, (b) call another tool, (c) reflect and plan the next step. This is how multi-step agentic reasoning works.</p></div>
+        <div class="anno-item"><div class="anno-line">response.stop_reason == "end_turn"</div><p>Claude sets this when it's finished — has all the information needed and is ready to give a final response. If it needs another tool, <code>stop_reason</code> will be <code>"tool_use"</code>. If it hits the token limit, it'll be <code>"max_tokens"</code> — a sign to increase your token budget.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 6: Agentic Chains ===== -->
+<section class="section fade-up">
+  <div class="section-label">🤖 Agentic AI</div>
+  <h2>Multi-step agents — chaining tools to accomplish complex tasks</h2>
+  <p>The real power of tool-using AI is chaining multiple tools to complete tasks that would take a human hours:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Example: "Build me a website about climate change with current data"</div>
+    <canvas id="agent-canvas" width="720" height="260" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#4f46e5,#0891b2)">1</div>
+      <div class="step-body">
+        <h4>Plan — break the task into subtasks</h4>
+        <p>The agent first reasons about what's needed: "I need current climate data, some images, and HTML/CSS code. Let me get the data first, then generate visuals, then build the page."</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#0891b2,#16a34a)">2</div>
+      <div class="step-body">
+        <h4>Research — call web_search multiple times</h4>
+        <p>Searches: "global temperature 2024 data", "CO2 levels 2024", "recent climate events". Reads and synthesizes the results into structured knowledge.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#16a34a,#ea580c)">3</div>
+      <div class="step-body">
+        <h4>Visualize — generate_image for charts/graphics</h4>
+        <p>Creates detailed prompts for: a temperature trend illustration, an aerial view of melting glaciers, infographic elements. Calls image generation API for each.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#ea580c,#4f46e5)">4</div>
+      <div class="step-body">
+        <h4>Build — run_python to write files</h4>
+        <p>Writes complete HTML/CSS/JS files using the researched data and image URLs. Runs Python to validate the HTML structure. Writes the final files to disk.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#4f46e5,#a78bfa)">5</div>
+      <div class="step-body">
+        <h4>Deliver — final response to user</h4>
+        <p>Reports completion: "I've built a 5-page climate website with current 2024 data, 3 generated images, interactive charts, and responsive CSS. Files are saved to ./climate-site/".</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="box box-baby">
+    <div class="box-label">👶 The Key Insight About Agents</div>
+    <p>The model you've learned about in chapters 1–15 hasn't changed at all. It's the same transformer doing next-token prediction. But by giving it tools and a loop, we've created something that can <strong>act in the world over time</strong>. The "thinking" is still text generation — the "acting" is tool calls. This is why people say LLMs are becoming "agents" — the intelligence was always there, we're just finally giving it hands.</p>
+  </div>
+</section>
+
+<!-- ===== SECTION 7: RAG Deep Dive ===== -->
+<section class="section fade-up">
+  <div class="section-label">🧠 RAG</div>
+  <h2>Retrieval Augmented Generation — the enterprise standard</h2>
+  <p>RAG lets you give an AI access to your private documents without training it on them. Used in almost every enterprise AI deployment:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">RAG Architecture — Private Knowledge Base + LLM</div>
+    <svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg">
+      <!-- User query -->
+      <rect x="10" y="90" width="120" height="50" rx="8" fill="rgba(79,70,229,0.08)" stroke="rgba(79,70,229,0.25)" stroke-width="1.5"/>
+      <text x="70" y="110" fill="#4f46e5" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">User Query</text>
+      <text x="70" y="128" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">"What's our Q3 policy?"</text>
+      <path d="M132,115 L158,115" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#ra1)"/>
+
+      <!-- Embedding -->
+      <rect x="160" y="80" width="110" height="70" rx="8" fill="rgba(8,145,178,0.07)" stroke="rgba(8,145,178,0.25)" stroke-width="1.5"/>
+      <text x="215" y="103" fill="#0891b2" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Embed Query</text>
+      <text x="215" y="120" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">text → vector</text>
+      <text x="215" y="136" fill="#64748b" font-size="9" font-family="JetBrains Mono" text-anchor="middle">[0.2, -0.8, ...]</text>
+      <path d="M272,115 L298,115" stroke="#0891b2" stroke-width="1.5" marker-end="url(#ra2)"/>
+
+      <!-- Vector DB -->
+      <rect x="300" y="60" width="130" height="110" rx="8" fill="rgba(22,163,74,0.06)" stroke="rgba(22,163,74,0.25)" stroke-width="1.5"/>
+      <text x="365" y="83" fill="#16a34a" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Vector Database</text>
+      <text x="365" y="100" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Pinecone / Weaviate</text>
+      <rect x="312" y="108" width="106" height="14" rx="3" fill="rgba(22,163,74,0.15)"/>
+      <text x="365" y="119" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">Q3 Policy Doc → [0.19, -0.82...]</text>
+      <rect x="312" y="126" width="106" height="14" rx="3" fill="rgba(22,163,74,0.08)"/>
+      <text x="365" y="137" fill="#94a3b8" font-size="9" font-family="DM Sans" text-anchor="middle">HR Handbook → [0.44, 0.21...]</text>
+      <rect x="312" y="144" width="106" height="14" rx="3" fill="rgba(22,163,74,0.08)"/>
+      <text x="365" y="155" fill="#94a3b8" font-size="9" font-family="DM Sans" text-anchor="middle">10-K Filing → [-0.33, 0.67...]</text>
+      <text x="365" y="172" fill="#16a34a" font-size="9" font-family="DM Sans" text-anchor="middle">Similarity search → Top 3 docs</text>
+      <path d="M432,115 L458,115" stroke="#16a34a" stroke-width="1.5" marker-end="url(#ra3)"/>
+
+      <!-- Augmented prompt -->
+      <rect x="460" y="40" width="250" height="150" rx="8" fill="rgba(234,88,12,0.06)" stroke="rgba(234,88,12,0.2)" stroke-width="1.5"/>
+      <text x="585" y="62" fill="#ea580c" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Augmented Prompt to LLM</text>
+      <rect x="472" y="72" width="226" height="60" rx="5" fill="rgba(234,88,12,0.08)"/>
+      <text x="585" y="89" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">Context: [Retrieved docs injected here]</text>
+      <text x="585" y="104" fill="#475569" font-size="9" font-family="JetBrains Mono" text-anchor="middle">"Q3 Policy states: employees can..."</text>
+      <text x="585" y="119" fill="#475569" font-size="9" font-family="JetBrains Mono" text-anchor="middle">"Section 4.2: remote work rules..."</text>
+      <text x="585" y="138" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">User Question: "What's our Q3 policy?"</text>
+      <text x="585" y="163" fill="#ea580c" font-size="10" font-family="Space Grotesk" font-weight="700" text-anchor="middle">LLM answers using private company docs ✓</text>
+      <text x="585" y="182" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">No retraining required!</text>
+
+      <defs>
+        <marker id="ra1" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4f46e5"/></marker>
+        <marker id="ra2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0891b2"/></marker>
+        <marker id="ra3" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#16a34a"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-head"><div class="code-head-left"><div class="code-dots"><span></span><span></span><span></span></div><span class="code-lang">Python</span><span class="code-filename">rag_system.py</span></div><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <div class="code-body">
+      <div class="line-nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span></div>
+      <pre class="code-pre"><span class="k">from</span> anthropic <span class="k">import</span> Anthropic
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+client = <span class="cl">Anthropic</span>()
+
+<span class="c"># ── Step 1: Chunk and embed your documents ──</span>
+<span class="k">def</span> <span class="f">embed_text</span>(text):
+    <span class="c"># Use any embedding model (OpenAI, Cohere, etc.)</span>
+    resp = openai_client.embeddings.<span class="f">create</span>(
+        input=text, model=<span class="s">"text-embedding-3-large"</span>
+    )
+    <span class="k">return</span> np.<span class="f">array</span>(resp.data[<span class="n">0</span>].embedding)
+
+<span class="c"># Build your vector store from documents</span>
+doc_chunks = <span class="f">load_and_chunk_docs</span>(<span class="s">"./company_docs/"</span>)
+vector_store = [(chunk, <span class="f">embed_text</span>(chunk)) <span class="k">for</span> chunk <span class="k">in</span> doc_chunks]
+
+<span class="c"># ── Step 2: Retrieve relevant chunks ────────</span>
+<span class="k">def</span> <span class="f">retrieve</span>(query, k=<span class="n">3</span>):
+    query_vec = <span class="f">embed_text</span>(query)
+    <span class="c"># Cosine similarity: find most relevant docs</span>
+    scores = [(chunk, np.<span class="f">dot</span>(query_vec, vec) /
+              (np.<span class="f">linalg.norm</span>(query_vec) * np.<span class="f">linalg.norm</span>(vec)))
+              <span class="k">for</span> chunk, vec <span class="k">in</span> vector_store]
+    <span class="k">return</span> [chunk <span class="k">for</span> chunk, _ <span class="k">in</span> <span class="f">sorted</span>(scores, key=<span class="k">lambda</span> x: -x[<span class="n">1</span>])[:k]]
+
+<span class="c"># ── Step 3: Augment prompt and ask Claude ───</span>
+<span class="k">def</span> <span class="f">rag_query</span>(question):
+    relevant_docs = <span class="f">retrieve</span>(question)
+    context = <span class="s">"\n\n"</span>.<span class="f">join</span>(relevant_docs)
+
+    response = client.messages.<span class="f">create</span>(
+        model=<span class="s">"claude-sonnet-4-6"</span>,
+        max_tokens=<span class="n">1024</span>,
+        system=<span class="s">f"Answer using ONLY the provided context:\n\n</span>{context}<span class="s">"</span>,
+        messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: question}]
+    )
+    <span class="k">return</span> response.content[<span class="n">0</span>].text
+
+<span class="c"># Usage: ask questions about private company docs</span>
+answer = <span class="f">rag_query</span>(<span class="s">"What is our Q3 remote work policy?"</span>)
+<span class="f">print</span>(answer)  <span class="c"># → Answers from YOUR documents!</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SECTION 8: Summary ===== -->
+<section class="section fade-up">
+  <div class="section-label">✅ Complete Summary</div>
+  <h2>What you learned in Chapter 16</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Tools turn LLMs into agents</h4><p>An LLM alone generates text. With tools (search, code, image gen, APIs), it can act in the world. The model is the brain that plans and reasons; your code executes the actions. This separation is fundamental and intentional.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Function calling is just structured JSON output</h4><p>The model outputs a JSON object describing which tool to call with what arguments. Your code reads this, runs the tool, and feeds the result back into the conversation. The agent loop repeats until the model says it's done.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>The model learns tool use through fine-tuning examples</h4><p>Anthropic trained Claude on thousands of tool-use interaction examples during SFT. This gave Claude the meta-skill of using any tool described in the system prompt — no special training needed for your specific tools.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><h4>RAG gives models access to private knowledge without retraining</h4><p>Embed your documents → store in vector database → on each query, retrieve top-k relevant chunks → inject into prompt. The model answers using your private data. Zero training required. This is how 90% of enterprise AI is deployed.</p></div></div>
+    <div class="step"><div class="step-num">5</div><div class="step-body"><h4>Agentic AI = tool use + multi-step planning</h4><p>Real-world tasks require multiple tool calls in sequence. The same transformer model, running in a loop, can research → code → generate images → write files → deliver complete projects. This is the frontier of current AI capability.</p></div></div>
+  </div>
+
+  <div style="text-align:center;margin-top:48px;padding:36px;background:linear-gradient(135deg,var(--primary-dim),var(--sec-dim));border:1px solid rgba(79,70,229,.15);border-radius:18px;">
+    <div style="font-size:44px;margin-bottom:14px;">🎓</div>
+    <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;margin-bottom:10px;color:var(--text);">You now understand AI — end to end</h3>
+    <p style="font-size:15px;color:var(--text-dim);max-width:520px;margin:0 auto 22px;line-height:1.7;">From a single weighted neuron to a trillion-parameter Claude using tools to browse the web, run code, and create images — you have the complete mental model. Go build something amazing.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <a href="15-claude-scale.html" style="padding:11px 22px;background:linear-gradient(135deg,var(--primary),var(--secondary));color:white;text-decoration:none;border-radius:9px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;">← Claude-Scale AI</a>
+      <a href="../index.html" style="padding:11px 22px;background:var(--surface);border:1px solid var(--border);color:var(--text);text-decoration:none;border-radius:9px;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;">📚 All Chapters</a>
+    </div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="15-claude-scale.html" class="fnav-btn"><span class="fn-label">← Chapter 15</span><span class="fn-title">Claude-Scale AI</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+  <a href="../index.html" class="fnav-btn next" style="border-color:var(--signal);"><span class="fn-label">🎉 Complete!</span><span class="fn-title">Back to Home</span></a>
+
+  <!--<a href="../index.html" class="fnav-btn next"><span class="fn-label">Complete! →</span><span class="fn-title">All Chapters</span></a>-->
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Agent chain canvas
+(function(){
+  const c=document.getElementById('agent-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height;
+  const steps=[
+    {label:'User Request',sub:'"Build climate website"',color:'#4f46e5',x:60,y:H/2},
+    {label:'Plan',sub:'Break into subtasks',color:'#0891b2',x:200,y:H/2},
+    {label:'web_search',sub:'Get climate data',color:'#16a34a',x:340,y:H/2-50},
+    {label:'generate_image',sub:'Create visuals',color:'#ea580c',x:340,y:H/2+50},
+    {label:'run_python',sub:'Write HTML/CSS',color:'#a78bfa',x:480,y:H/2},
+    {label:'Deliver',sub:'Files ready!',color:'#d97706',x:640,y:H/2},
+  ];
+  const conns=[
+    {from:0,to:1},{from:1,to:2},{from:1,to:3},{from:2,to:4},{from:3,to:4},{from:4,to:5}
+  ];
+  let tick=0,active=0;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='rgba(248,250,255,0.6)';ctx.fillRect(0,0,W,H);
+    conns.forEach(conn=>{
+      const a=steps[conn.from],b=steps[conn.to];
+      const isActive=conn.from===active||conn.to===active;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=isActive?`rgba(79,70,229,0.6)`:'rgba(203,213,225,0.7)';
+      ctx.lineWidth=isActive?2:1;ctx.stroke();
+    });
+    steps.forEach((s,i)=>{
+      const isActive=i===active;
+      if(isActive){
+        const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,36);
+        g.addColorStop(0,`${s.color}22`);g.addColorStop(1,'transparent');
+        ctx.beginPath();ctx.arc(s.x,s.y,36,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(s.x,s.y,isActive?24:18,0,Math.PI*2);
+      ctx.fillStyle=isActive?s.color:'white';
+      ctx.strokeStyle=isActive?s.color:'#c7d2e8';
+      ctx.lineWidth=isActive?2.5:1.5;ctx.fill();ctx.stroke();
+      if(isActive){ctx.fillStyle='white';}else{ctx.fillStyle=s.color;}
+      ctx.font=`bold ${isActive?11:9}px JetBrains Mono,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(i+1,s.x,s.y);
+      ctx.fillStyle=isActive?s.color:'#475569';
+      ctx.font=`${isActive?'bold ':''} ${isActive?12:10}px Space Grotesk,sans-serif`;
+      ctx.fillText(s.label,s.x,s.y+(isActive?34:28));
+      ctx.fillStyle='#94a3b8';ctx.font='9px DM Sans,sans-serif';
+      ctx.fillText(s.sub,s.x,s.y+(isActive?48:40));
+    });
+    tick++;
+    if(tick%80===0)active=(active+1)%steps.length;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

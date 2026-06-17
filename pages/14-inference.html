@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>14 — Inference & Generation | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<style>
+.gen-demo{background:var(--panel);border:1px solid var(--wire);border-radius:14px;padding:24px;margin:20px 0;}
+.gen-prompt{background:var(--code-bg);border:1px solid var(--wire);border-radius:8px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-dim);margin-bottom:16px;}
+.gen-prompt .lbl{font-size:10px;color:var(--signal);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;display:block;}
+.token-stream{display:flex;flex-wrap:wrap;gap:4px;min-height:48px;padding:10px;background:var(--code-bg);border-radius:8px;border:1px solid var(--wire);}
+.gen-token{padding:4px 8px;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:12px;opacity:0;animation:tokAppear .3s ease forwards;}
+@keyframes tokAppear{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.temp-slider{width:100%;margin:8px 0;}
+.temp-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 14 · Advanced</div>
+  <h1><span class="grad">Inference &amp;</span><br><span class="grad">Text Generation</span></h1>
+  <p class="subtitle">Training is over. Now the model generates. Token by token, probability distribution by probability distribution — this is how Claude writes a poem, explains a concept, or writes code.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 25 min</span>
+    <span class="hero-tag"><span>🌡️</span> Temperature</span>
+    <span class="hero-tag"><span>🎲</span> Sampling</span>
+    <span class="hero-tag"><span>⚡</span> KV Cache</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 How Generation Works</div>
+  <h2>One token at a time — it's always just predicting "what's next?"</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>The model never generates a whole sentence at once. It generates ONE token, then looks at everything it's written so far plus the original prompt, and generates ONE more token. Again. And again. <strong>It's autocomplete, running on itself.</strong> You type "The sky is" — the model predicts "blue" (1 token). Now the input is "The sky is blue" — it predicts " and" (1 token). Now input is "The sky is blue and" — it predicts " the" ... and so on until it predicts the special [END] token that says "I'm done."</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Autoregressive Generation — Token-by-Token</div>
+    <canvas id="gen-canvas" width="720" height="200" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">🌡️ Temperature</div>
+  <h2>Temperature — controlling creativity vs. predictability</h2>
+  <p>At each step, the model outputs a probability distribution over all ~50K tokens. <strong>Temperature scales this distribution</strong> before sampling from it:</p>
+
+  <div class="formula">P_adjusted(token) = softmax(logits / temperature)</div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Effect of Temperature on Token Probability Distribution</div>
+    <canvas id="temp-canvas" width="720" height="220" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+    <div style="margin-top:16px;padding:0 16px;">
+      <input type="range" class="temp-slider" id="temp-range" min="0.1" max="2.0" step="0.05" value="1.0" oninput="updateTempViz()">
+      <div class="temp-label">
+        <span>T=0.1 (Deterministic)</span>
+        <span id="temp-val" style="color:var(--signal-l);font-weight:700">T=1.0</span>
+        <span>T=2.0 (Random)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="card-icon">🧊</div><h3>Low Temperature (0.1–0.5)</h3><p>Distribution sharpened. Top token is overwhelmingly likely. Output is deterministic, repetitive, "safe". Good for: factual Q&amp;A, code generation, following instructions precisely.</p></div>
+    <div class="card"><div class="card-icon">🌡️</div><h3>Medium Temperature (0.7–1.0)</h3><p>Balanced distribution. Top tokens compete but the most likely word still wins ~60% of the time. <strong>Claude's default.</strong> Good for: most tasks — coherent but not boring.</p></div>
+    <div class="card"><div class="card-icon">🔥</div><h3>High Temperature (1.2–2.0)</h3><p>Distribution flattened. Unlikely tokens get real chances. Output is creative, surprising, sometimes incoherent. Good for: brainstorming, creative writing, poetry, exploring ideas.</p></div>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">🎲 Sampling Strategies</div>
+  <h2>How to pick which token to generate</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#5046e5,#7c74f5)">1</div>
+      <div class="step-body">
+        <h4>Greedy Sampling — Always pick the top token</h4>
+        <p>Pick the highest-probability token every time. Fast, deterministic, but repetitive. "The cat sat on the mat. The cat sat on the mat." — it loops.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--signal-l);background:var(--code-bg);padding:8px 12px;border-radius:6px;margin-top:8px;">next_token = logits.argmax(dim=-1)  # just the top one</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#06ccd8,#5046e5)">2</div>
+      <div class="step-body">
+        <h4>Top-K Sampling — Sample from top K tokens only</h4>
+        <p>Keep only the top K most likely tokens, set others to 0, re-normalize, sample. K=50 is common. Prevents very unlikely tokens from ever being chosen. Problem: K=50 is too many when top token has 99% probability, too few when probabilities are spread.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--signal-l);background:var(--code-bg);padding:8px 12px;border-radius:6px;margin-top:8px;">top_k = 50; logits[logits &lt; kth_value] = -inf; probs = softmax(logits); next = sample(probs)</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#f97316,#fb923c)">3</div>
+      <div class="step-body">
+        <h4>Top-P (Nucleus) Sampling ⭐ — Sample from the "nucleus"</h4>
+        <p>Keep the smallest set of tokens whose cumulative probability exceeds P. p=0.9 means: keep tokens until their combined probability = 90%, then sample from just those. <strong>This adapts dynamically</strong> — few tokens when confident, many when uncertain. Used by Claude and most modern LLMs.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--signal-l);background:var(--code-bg);padding:8px 12px;border-radius:6px;margin-top:8px;">sort tokens by prob desc; keep until cumsum &gt;= 0.9; sample from this nucleus</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#22c55e,#06ccd8)">4</div>
+      <div class="step-body">
+        <h4>Beam Search — Keep N best sequences in parallel</h4>
+        <p>Maintain N "beams" (candidate sequences). At each step, expand every beam and keep the N highest-probability continuations overall. Finds globally better sequences but is N× slower and tends toward generic output. Used in translation; less common for open-ended generation.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--signal-l);background:var(--code-bg);padding:8px 12px;border-radius:6px;margin-top:8px;">beams = n=4 parallel hypotheses; keep top-4 after each step expansion</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">⚡ KV Cache</div>
+  <h2>KV Caching — why generation is fast</h2>
+  <p>Without optimization, generating each new token would require re-computing attention over the entire context from scratch — O(n²) cost. <strong>KV caching</strong> eliminates 99% of this work:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">KV Cache — Reuse computed Keys &amp; Values across generation steps</div>
+    <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Without cache -->
+      <rect x="10" y="20" width="320" height="180" rx="10" fill="rgba(239,68,68,.04)" stroke="rgba(239,68,68,.2)" stroke-width="1.5"/>
+      <text x="170" y="44" fill="#ef4444" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">❌ Without KV Cache</text>
+      <text x="170" y="64" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Generating token 100:</text>
+      <!-- Tokens recomputed -->
+      <text x="30" y="90" fill="#ef4444" font-size="11" font-family="JetBrains Mono">Compute Q,K,V for token 1  ←recomputed</text>
+      <text x="30" y="108" fill="#ef4444" font-size="11" font-family="JetBrains Mono">Compute Q,K,V for token 2  ←recomputed</text>
+      <text x="30" y="126" fill="#ef4444" font-size="11" font-family="JetBrains Mono">...</text>
+      <text x="30" y="144" fill="#ef4444" font-size="11" font-family="JetBrains Mono">Compute Q,K,V for token 99 ←recomputed</text>
+      <text x="30" y="162" fill="#0f172a" font-size="11" font-family="JetBrains Mono">Compute Q,K,V for token 100 ←new</text>
+      <text x="170" y="190" fill="#ef4444" font-size="10" font-family="DM Sans" text-anchor="middle">100 full attention passes! Quadratic cost.</text>
+
+      <!-- Arrow -->
+      <text x="355" y="115" fill="#64748b" font-size="20" font-family="JetBrains Mono" text-anchor="middle">vs</text>
+
+      <!-- With cache -->
+      <rect x="390" y="20" width="320" height="180" rx="10" fill="rgba(34,197,94,.04)" stroke="rgba(34,197,94,.2)" stroke-width="1.5"/>
+      <text x="550" y="44" fill="#22c55e" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">✅ With KV Cache</text>
+      <text x="550" y="64" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Generating token 100:</text>
+      <!-- Cached K,V -->
+      <rect x="405" y="75" width="290" height="70" rx="6" fill="rgba(34,197,94,.08)" stroke="rgba(34,197,94,.25)" stroke-width="1"/>
+      <text x="550" y="95" fill="#22c55e" font-size="11" font-family="JetBrains Mono" text-anchor="middle">💾 Cached K,V for tokens 1–99</text>
+      <text x="550" y="112" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">(computed once, stored in GPU memory)</text>
+      <text x="550" y="128" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Just read from cache — no re-computation!</text>
+      <text x="405" y="162" fill="#0f172a" font-size="11" font-family="JetBrains Mono">Compute Q,K,V only for token 100 ←new</text>
+      <text x="550" y="190" fill="#22c55e" font-size="10" font-family="DM Sans" text-anchor="middle">1 attention pass! Linear cost per token.</text>
+    </svg>
+  </div>
+
+  <div class="box box-info">
+    <div class="box-label">💡 KV Cache memory cost</div>
+    <p>The KV cache stores Keys and Values for every token, every layer, every head. For Claude with 200K context: <code>2 × num_layers × num_heads × head_dim × seq_len × bytes_per_param</code>. For a ~100-layer model with 200K context in fp16: ~100 GB of KV cache. This is why long contexts are expensive — not the compute, but the memory. Techniques like GQA (Grouped-Query Attention) and sliding window attention reduce this dramatically.</p>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">💻 Code</div>
+  <h2>Complete inference pipeline</h2>
+  <div class="code-wrap">
+    <div class="code-head"><div class="code-head-left"><div class="code-dots"><span></span><span></span><span></span></div><span class="code-lang">Python</span><span class="code-filename">inference.py</span></div><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <div class="code-body">
+      <div class="line-nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span><span>45</span><span>46</span></div>
+      <pre class="code-pre"><span class="k">import</span> torch
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+
+<span class="k">@torch.no_grad</span>()  <span class="c"># disable gradient computation — inference only!</span>
+<span class="k">def</span> <span class="f">generate</span>(
+    model, tokenizer, prompt: <span class="f">str</span>,
+    max_new_tokens: <span class="f">int</span> = <span class="n">200</span>,
+    temperature: <span class="f">float</span> = <span class="n">0.7</span>,
+    top_p: <span class="f">float</span> = <span class="n">0.9</span>,
+    top_k: <span class="f">int</span> = <span class="n">50</span>,
+    stop_tokens=<span class="b">None</span>,
+):
+    model.<span class="f">eval</span>()  <span class="c"># disable dropout</span>
+    device = <span class="f">next</span>(model.<span class="f">parameters</span>()).device
+
+    <span class="c"># Encode prompt → token IDs</span>
+    input_ids = tokenizer.<span class="f">encode</span>(prompt, return_tensors=<span class="s">"pt"</span>).<span class="f">to</span>(device)
+    generated = input_ids.<span class="f">clone</span>()
+    past_kv = <span class="b">None</span>  <span class="c"># will hold the KV cache</span>
+
+    <span class="k">for</span> step <span class="k">in</span> <span class="f">range</span>(max_new_tokens):
+        <span class="c"># Forward pass — only new token if cache exists</span>
+        out = model(
+            input_ids=generated[:, -<span class="n">1</span>:] <span class="k">if</span> past_kv <span class="k">else</span> generated,
+            past_key_values=past_kv,
+            use_cache=<span class="b">True</span>
+        )
+        logits  = out.logits[:, -<span class="n">1</span>, :]   <span class="c"># last token logits [1, vocab]</span>
+        past_kv = out.past_key_values      <span class="c"># update KV cache</span>
+
+        <span class="c"># ─── Sampling logic ────────────────</span>
+        <span class="c"># 1. Apply temperature</span>
+        logits = logits / temperature
+
+        <span class="c"># 2. Top-K: zero out all but top-k</span>
+        v, _ = torch.<span class="f">topk</span>(logits, <span class="f">min</span>(top_k, logits.size(-<span class="n">1</span>)))
+        logits[logits &lt; v[:, [-<span class="n">1</span>]]] = <span class="f">float</span>(<span class="s">'-inf'</span>)
+
+        <span class="c"># 3. Top-P (nucleus): keep min tokens summing to p</span>
+        probs = F.<span class="f">softmax</span>(logits, dim=-<span class="n">1</span>)
+        sorted_probs, sorted_idx = torch.<span class="f">sort</span>(probs, descending=<span class="b">True</span>)
+        cumprobs = torch.<span class="f">cumsum</span>(sorted_probs, dim=-<span class="n">1</span>)
+        remove = (cumprobs - sorted_probs) &gt; top_p
+        sorted_probs[remove] = <span class="n">0</span>
+        probs = torch.<span class="f">zeros_like</span>(probs).<span class="f">scatter_</span>(<span class="n">1</span>, sorted_idx, sorted_probs)
+
+        <span class="c"># 4. Sample next token</span>
+        next_token = torch.<span class="f">multinomial</span>(probs, num_samples=<span class="n">1</span>)
+        generated = torch.<span class="f">cat</span>([generated, next_token], dim=-<span class="n">1</span>)
+
+        <span class="c"># 5. Check stop condition</span>
+        <span class="k">if</span> stop_tokens <span class="k">and</span> next_token.<span class="f">item</span>() <span class="k">in</span> stop_tokens:
+            <span class="k">break</span>
+
+    <span class="k">return</span> tokenizer.<span class="f">decode</span>(generated[<span class="n">0</span>], skip_special_tokens=<span class="b">True</span>)</pre>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 14</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Generation is autoregressive — one token at a time</h4><p>Each generated token becomes part of the input for the next step. The model sees the full context every time. The [END] token terminates generation. This is why generation is sequential and can't be parallelized across tokens.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Temperature controls creativity vs. accuracy</h4><p>Low T (0.1–0.5) = deterministic, factual, repetitive. High T (1.0–2.0) = creative, surprising, sometimes incoherent. Claude's default ~0.7 balances both. Never set T=0 for creative tasks.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Top-P (nucleus) sampling is the modern standard</h4><p>Dynamically selects the minimum number of tokens needed to cover 90% of probability mass. Adapts to confidence — few choices when certain, many when uncertain. Better than top-K for most tasks.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><h4>KV cache makes long-context generation possible</h4><p>Without it, 200K-token generation would require 200K² = 40 billion attention operations per step. With KV cache: one forward pass per token. Memory grows linearly with context length.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="13-continuous-training.html" class="fnav-btn"><span class="fn-label">← Chapter 13</span><span class="fn-title">Continuous Training</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:93.3%"></div></div>
+  <a href="15-claude-scale.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Claude-Scale AI</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Generation animation
+(function(){
+  const c=document.getElementById('gen-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height;
+  const tokens=['The','sky','is',' blue','and','the','clouds','are','white','.','<END>'];
+  const colors=['#5046e5','#5046e5','#5046e5','#06ccd8','#7c74f5','#7c74f5','#06ccd8','#7c74f5','#06ccd8','#d0d4e8','#f97316'];
+  let step=0,tick=0,showProbs=false,probStep=0;
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // Draw generated tokens
+    const tokenW=56,tokenH=32,startX=20,tokenY=30;
+    tokens.slice(0,step+1).forEach((tok,i)=>{
+      const x=startX+i*(tokenW+6);
+      const isNew=i===step;
+      if(x+tokenW>W-20) return;
+      // Box
+      ctx.fillStyle=isNew?colors[i]:'rgba(80,70,229,.15)';
+      ctx.strokeStyle=isNew?colors[i]:'rgba(80,70,229,.3)';
+      ctx.lineWidth=isNew?2:1;
+      ctx.beginPath();ctx.roundRect(x,tokenY,tokenW,tokenH,6);ctx.fill();ctx.stroke();
+      // Text
+      ctx.fillStyle=isNew?'white':colors[i];
+      ctx.font=`bold 11px JetBrains Mono,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(tok.trim().slice(0,6),x+tokenW/2,tokenY+tokenH/2);
+    });
+    // Arrow down from last token
+    if(step<tokens.length-1){
+      const lastX=20+step*(tokenW+6)+tokenW/2;
+      ctx.beginPath();ctx.moveTo(lastX,tokenY+tokenH+4);ctx.lineTo(lastX,tokenY+tokenH+30);
+      ctx.strokeStyle='#5046e5';ctx.lineWidth=2;ctx.stroke();
+      // Triangle
+      ctx.beginPath();ctx.moveTo(lastX-8,tokenY+tokenH+30);ctx.lineTo(lastX+8,tokenY+tokenH+30);ctx.lineTo(lastX,tokenY+tokenH+42);
+      ctx.fillStyle='#5046e5';ctx.fill();
+      // Label
+      ctx.fillStyle='#475569';ctx.font='10px DM Sans,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillText('Transformer',lastX,tokenY+tokenH+48);
+      ctx.fillText('(forward pass)',lastX,tokenY+tokenH+60);
+    }
+    // Probability bars for next token
+    if(step<tokens.length-1){
+      const probs=[0.42,0.18,0.12,0.09,0.07,0.05,0.04,0.03];
+      const nextWords=['blue','green','clear','dark','bright','cloudy','vast','wide'];
+      const barX=20,barY=110,barH=14,barW=200;
+      ctx.fillStyle='#475569';ctx.font='bold 10px Space Grotesk,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+      ctx.fillText('Next token probabilities:',barX,barY-16);
+      probs.forEach((p,i)=>{
+        const y=barY+i*(barH+4);
+        ctx.fillStyle='rgba(26,26,52,.8)';ctx.beginPath();ctx.roundRect(barX,y,barW,barH,3);ctx.fill();
+        ctx.fillStyle=i===0?'#06ccd8':'rgba(80,70,229,.5)';
+        const fw=Math.round(p*barW);
+        ctx.beginPath();ctx.roundRect(barX,y,fw,barH,3);ctx.fill();
+        ctx.fillStyle=i===0?'#d0d4e8':'#5c6082';ctx.font=`${i===0?'bold ':''} 10px JetBrains Mono,monospace`;
+        ctx.textAlign='left';ctx.textBaseline='middle';
+        ctx.fillText(`"${nextWords[i]}"`,barX+fw+4,y+barH/2);
+        ctx.textAlign='right';
+        ctx.fillText(`${(p*100).toFixed(0)}%`,barX+barW-2,y+barH/2);
+      });
+      // Arrow to show "sample"
+      ctx.fillStyle='#06ccd8';ctx.font='bold 11px DM Sans';ctx.textAlign='left';ctx.textBaseline='middle';
+      ctx.fillText('→ Sample: "blue" ✓',barX+barW+10,barY+barH/2);
+    }
+    // Final state
+    if(step>=tokens.length-1){
+      ctx.fillStyle='#22c55e';ctx.font='bold 14px Space Grotesk,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('Generation complete! [END] token reached.',W/2,H-20);
+    }
+    tick++;
+    //if(tick%100===0&&step<tokens.length-1) step++;
+
+    //for continuous
+    if (tick % 100 === 0) {
+      step++;
+
+      if (step >= tokens.length) {
+        step = 0;
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Temperature visualization
+const baseLogits=[3.8,2.1,1.7,1.2,0.8,0.5,0.2,-0.1,-0.4,-0.8];
+const words=['blue','clear','vast','bright','dark','grey','red','green','purple','orange'];
+function updateTempViz(){
+  const temp=parseFloat(document.getElementById('temp-range').value);
+  document.getElementById('temp-val').textContent=`T=${temp.toFixed(2)}`;
+  const c=document.getElementById('temp-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  // Compute probs
+  const scaled=baseLogits.map(l=>l/temp);
+  const maxL=Math.max(...scaled);
+  const exps=scaled.map(l=>Math.exp(l-maxL));
+  const sum=exps.reduce((a,b)=>a+b,0);
+  const probs=exps.map(e=>e/sum);
+  // Draw bars
+  const pad=50,barW=(W-pad*2)/words.length-6;
+  const maxP=Math.max(...probs);
+  words.forEach((w,i)=>{
+    const x=pad+i*(barW+6);
+    const bh=(probs[i]/maxP)*(H-80);
+    const y=H-40-bh;
+    const col=i===0?'#06ccd8':probs[i]>0.1?'#5046e5':'#1a1a34';
+    ctx.fillStyle=col;
+    ctx.beginPath();ctx.roundRect(x,y,barW,bh,4);ctx.fill();
+    ctx.fillStyle=i===0?'#06ccd8':'#3a3a5c';
+    ctx.font=`${i===0?'bold ':''} 10px JetBrains Mono,monospace`;
+    ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillText(`${(probs[i]*100).toFixed(1)}%`,x+barW/2,y-14);
+    ctx.fillStyle='#475569';ctx.font='10px DM Sans,sans-serif';
+    ctx.fillText(w,x+barW/2,H-30);
+    // Tick
+    ctx.strokeStyle='rgba(26,26,52,.5)';ctx.lineWidth=.5;
+    ctx.beginPath();ctx.moveTo(x+barW/2,H-40);ctx.lineTo(x+barW/2,H-36);ctx.stroke();
+  });
+  // Labels
+  ctx.fillStyle='#64748b';ctx.font='10px DM Sans,sans-serif';ctx.textAlign='center';
+  ctx.fillText(`T=${temp.toFixed(2)}: ${temp<0.5?'Sharp (deterministic)':temp>1.2?'Flat (creative)':'Balanced'}`,W/2,H-6);
+}
+document.getElementById('temp-range').addEventListener('input',updateTempViz);
+updateTempViz();
+</script>
+</body>
+</html>

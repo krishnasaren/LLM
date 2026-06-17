@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 — Transformer Architecture | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 10 · Language Models</div>
+  <h1><span class="grad">Transformer</span><br><span class="grad">Architecture</span></h1>
+  <p class="subtitle">Attention is the heart. But a full transformer has many more components: positional encoding, layer norm, feed-forward networks, residual connections — all working together to make Claude possible.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 35 min</span>
+    <span class="hero-tag"><span>⚡</span> Full architecture</span>
+    <span class="hero-tag"><span>🔁</span> Residual connections</span>
+    <span class="hero-tag"><span>💻</span> Full GPT code</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 The Full Picture</div>
+  <h2>One transformer block — repeated N times</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>A transformer is like a factory assembly line with N identical stations. Each station (transformer block) does two things: (1) <strong>Look at all other tokens</strong> (attention — figure out what's relevant), then (2) <strong>Think deeply about what you found</strong> (feed-forward — process the information). After going through N stations, the token's representation is so rich it encodes meaning, grammar, facts, and context all at once. GPT-3 has 96 stations. Claude likely has 100+.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Complete Transformer Block (Decoder-Only, like GPT/Claude)</div>
+    <svg viewBox="0 0 720 580" xmlns="http://www.w3.org/2000/svg">
+      <!-- Input -->
+      <rect x="260" y="10" width="200" height="44" rx="8" fill="rgba(6,204,216,.1)" stroke="#06ccd8" stroke-width="1.5"/>
+      <text x="360" y="37" fill="#06ccd8" font-size="13" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">Token Embeddings + Pos. Enc.</text>
+      <path d="M360,54 L360,78" stroke="#3a3a5c" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+      <!-- Block border -->
+      <rect x="60" y="80" width="600" height="420" rx="12" fill="rgba(80,70,229,.03)" stroke="rgba(80,70,229,.2)" stroke-width="1.5" stroke-dasharray="8,4"/>
+      <text x="70" y="102" fill="#475569" font-size="10" font-family="Space Grotesk" font-weight="700">TRANSFORMER BLOCK (repeated N times)</text>
+
+      <!-- === ATTENTION SUB-LAYER === -->
+      <!-- Layer Norm 1 -->
+      <rect x="270" y="110" width="180" height="36" rx="6" fill="rgba(34,197,94,.1)" stroke="rgba(34,197,94,.3)" stroke-width="1.5"/>
+      <text x="360" y="133" fill="#22c55e" font-size="12" font-family="JetBrains Mono" text-anchor="middle">LayerNorm</text>
+      <path d="M360,146 L360,166" stroke="#5046e5" stroke-width="1.5" marker-end="url(#ta)"/>
+      <!-- Multi-Head Attention -->
+      <rect x="190" y="168" width="340" height="60" rx="8" fill="rgba(80,70,229,.12)" stroke="#5046e5" stroke-width="2"/>
+      <text x="360" y="193" fill="#0f172a" font-size="14" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Multi-Head Self-Attention</text>
+      <text x="360" y="213" fill="#7c74f5" font-size="11" font-family="JetBrains Mono" text-anchor="middle">Q·Kᵀ/√d → softmax → ×V   (12-96 heads)</text>
+      <!-- Dropout -->
+      <path d="M360,228 L360,248" stroke="#5046e5" stroke-width="1.5" marker-end="url(#ta)"/>
+      <rect x="295" y="250" width="130" height="28" rx="6" fill="rgba(80,70,229,.06)" stroke="rgba(80,70,229,.2)" stroke-width="1"/>
+      <text x="360" y="268" fill="#64748b" font-size="11" font-family="JetBrains Mono" text-anchor="middle">Dropout (p=0.1)</text>
+      <!-- Residual connection -->
+      <path d="M360,278 L360,298" stroke="#f97316" stroke-width="2" marker-end="url(#ta2)"/>
+      <!-- Add (residual) -->
+      <circle cx="360" cy="312" r="18" fill="rgba(249,115,22,.12)" stroke="#f97316" stroke-width="2"/>
+      <text x="360" y="317" fill="#f97316" font-size="16" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">+</text>
+      <!-- Residual skip: input goes around attention -->
+      <path d="M130,90 L130,312 L342,312" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <text x="100" y="210" fill="#f97316" font-size="10" font-family="DM Sans" text-anchor="middle" transform="rotate(-90,100,210)">residual skip</text>
+      <!-- Label -->
+      <text x="440" y="316" fill="#f97316" font-size="10" font-family="DM Sans">← Add residual</text>
+
+      <!-- === FFN SUB-LAYER === -->
+      <path d="M360,330 L360,350" stroke="#3a3a5c" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <!-- Layer Norm 2 -->
+      <rect x="270" y="352" width="180" height="36" rx="6" fill="rgba(34,197,94,.1)" stroke="rgba(34,197,94,.3)" stroke-width="1.5"/>
+      <text x="360" y="375" fill="#22c55e" font-size="12" font-family="JetBrains Mono" text-anchor="middle">LayerNorm</text>
+      <path d="M360,388 L360,408" stroke="#06ccd8" stroke-width="1.5" marker-end="url(#ta)"/>
+      <!-- Feed-Forward -->
+      <rect x="150" y="410" width="420" height="60" rx="8" fill="rgba(6,204,216,.1)" stroke="#06ccd8" stroke-width="2"/>
+      <text x="360" y="435" fill="#0f172a" font-size="14" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Feed-Forward Network (FFN)</text>
+      <text x="360" y="455" fill="#06ccd8" font-size="11" font-family="JetBrains Mono" text-anchor="middle">Linear(d) → GELU → Linear(4d) → Linear(d)</text>
+      <path d="M360,470 L360,488" stroke="#06ccd8" stroke-width="1.5" marker-end="url(#ta)"/>
+      <!-- Add residual 2 -->
+      <circle cx="360" cy="502" r="18" fill="rgba(249,115,22,.12)" stroke="#f97316" stroke-width="2"/>
+      <text x="360" y="507" fill="#f97316" font-size="16" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">+</text>
+      <path d="M590,340 L590,502 L378,502" fill="none" stroke="#f97316" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <!-- Output -->
+      <path d="M360,520 L360,555" stroke="#3a3a5c" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <rect x="260" y="555" width="200" height="20" rx="4" fill="rgba(80,70,229,.1)"/>
+      <text x="360" y="569" fill="#7c74f5" font-size="11" font-family="JetBrains Mono" text-anchor="middle">→ next block (or output head)</text>
+
+      <defs>
+        <marker id="ta" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5046e5"/></marker>
+        <marker id="ta2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f97316"/></marker>
+      </defs>
+    </svg>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">🔧 Key Components</div>
+  <h2>Everything inside a transformer block explained</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#22c55e,#06ccd8)">LN</div>
+      <div class="step-body">
+        <h4>Layer Normalization — Stability first</h4>
+        <p>Normalizes each token's embedding to have mean≈0 and std≈1. Applied <em>before</em> attention and FFN (pre-norm, used by most modern models). Without this, deep networks are nearly impossible to train — activations explode or vanish. Formula: <code>LN(x) = γ · (x − μ) / σ + β</code> where γ, β are learned scale/shift parameters.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#5046e5,#7c74f5)">MHA</div>
+      <div class="step-body">
+        <h4>Multi-Head Attention — The information router</h4>
+        <p>H parallel attention operations with different Wq, Wk, Wv matrices. Outputs concatenated and projected. Each head can specialize in a different relationship type. GPT-3: 96 heads of dimension 128 each = 12,288 total. Claude likely: similar or larger.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#f97316,#fb923c)">+</div>
+      <div class="step-body">
+        <h4>Residual Connections — The training stabilizer</h4>
+        <p>Output = layer(x) + x. The input is added directly to the layer's output. This creates "highways" for gradients to flow back through without vanishing. It also means each layer only needs to learn the <em>change</em> (residual), not a full transformation from scratch. Critical for training 100+ layer networks.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#06ccd8,#5046e5)">FFN</div>
+      <div class="step-body">
+        <h4>Feed-Forward Network — The knowledge store</h4>
+        <p>Two linear layers with GELU in between: input→4×bigger→back. The FFN processes each token <em>independently</em> (unlike attention which looks at all tokens). Research suggests: <strong>FFN layers store factual knowledge</strong> (Paris=France, Einstein=physics), while attention handles relationships. FFN is 4× the model dimension: GPT-3's is 12,288→49,152→12,288.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#a78bfa,#5046e5)">PE</div>
+      <div class="step-body">
+        <h4>Positional Encoding — "Where am I in the sequence?"</h4>
+        <p>Attention has no concept of order — "cat sat on mat" and "mat on sat cat" would look identical without position info. Positional encodings are vectors added to embeddings that encode position. Old approach: sinusoidal math functions. Modern approach: <strong>RoPE</strong> (Rotary Position Embedding) — used by Llama, likely Claude — encodes relative position directly in Q and K before the dot product.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">💻 Code</div>
+  <h2>A complete GPT-style transformer in PyTorch</h2>
+
+  <div class="annotated-block">
+    <div class="annotated-header">⚡ Complete Transformer Block — <span class="hl">transformer.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> torch
+<span class="k">import</span> torch.nn <span class="k">as</span> nn
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+<span class="k">import</span> math
+
+<span class="k">class</span> <span class="cl">TransformerBlock</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(<span class="self">self</span>, config):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        d = config.embed_dim
+        <span class="self">self</span>.ln1 = nn.<span class="cl">LayerNorm</span>(d)
+        <span class="self">self</span>.attn = <span class="cl">SelfAttention</span>(config)  <span class="c"># from ch09</span>
+        <span class="self">self</span>.ln2 = nn.<span class="cl">LayerNorm</span>(d)
+        <span class="self">self</span>.ffn = nn.<span class="cl">Sequential</span>(
+            nn.<span class="cl">Linear</span>(d, <span class="n">4</span>*d),
+            nn.<span class="cl">GELU</span>(),
+            nn.<span class="cl">Linear</span>(<span class="n">4</span>*d, d),
+            nn.<span class="cl">Dropout</span>(config.dropout),
+        )
+
+    <span class="k">def</span> <span class="f">forward</span>(<span class="self">self</span>, x, mask=<span class="b">None</span>):
+        <span class="c"># Attention sub-layer (with residual)</span>
+        x = x + <span class="self">self</span>.attn(<span class="self">self</span>.ln1(x), mask)
+        <span class="c"># FFN sub-layer (with residual)</span>
+        x = x + <span class="self">self</span>.ffn(<span class="self">self</span>.ln2(x))
+        <span class="k">return</span> x  <span class="c"># same shape as input</span>
+
+<span class="k">class</span> <span class="cl">GPT</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(<span class="self">self</span>, config):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        V = config.vocab_size
+        T = config.max_seq_len
+        d = config.embed_dim
+        N = config.num_layers
+
+        <span class="self">self</span>.tok_emb = nn.<span class="cl">Embedding</span>(V, d)
+        <span class="self">self</span>.pos_emb = nn.<span class="cl">Embedding</span>(T, d)
+        <span class="self">self</span>.drop    = nn.<span class="cl">Dropout</span>(config.dropout)
+        <span class="self">self</span>.blocks  = nn.<span class="cl">ModuleList</span>(
+            [<span class="cl">TransformerBlock</span>(config) <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(N)]
+        )
+        <span class="self">self</span>.ln_f    = nn.<span class="cl">LayerNorm</span>(d)
+        <span class="self">self</span>.head    = nn.<span class="cl">Linear</span>(d, V, bias=<span class="b">False</span>)
+        <span class="c"># weight tying: share emb table with lm head</span>
+        <span class="self">self</span>.head.weight = <span class="self">self</span>.tok_emb.weight
+
+    <span class="k">def</span> <span class="f">forward</span>(<span class="self">self</span>, token_ids):
+        B, T = token_ids.shape
+        pos = torch.<span class="f">arange</span>(T, device=token_ids.device)
+        <span class="c"># Input embedding = token + position</span>
+        x = <span class="self">self</span>.tok_emb(token_ids) + <span class="self">self</span>.pos_emb(pos)
+        x = <span class="self">self</span>.<span class="f">drop</span>(x)
+        <span class="c"># Build causal mask (can't see future)</span>
+        mask = torch.<span class="f">tril</span>(torch.<span class="f">ones</span>(T,T)).to(x.device)
+        <span class="c"># Pass through N transformer blocks</span>
+        <span class="k">for</span> block <span class="k">in</span> <span class="self">self</span>.blocks:
+            x = block(x, mask)
+        <span class="c"># Final layer norm + language model head</span>
+        logits = <span class="self">self</span>.head(<span class="self">self</span>.ln_f(x))
+        <span class="k">return</span> logits  <span class="c"># [B, T, vocab_size]</span></div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">x = x + self.attn(self.ln1(x))</div><p>This is the residual connection: the attention output is <em>added</em> to the input, not replacing it. The LayerNorm is applied <em>before</em> attention (pre-norm), which is more stable than post-norm (the original paper). Most modern LLMs use pre-norm.</p></div>
+        <div class="anno-item"><div class="anno-line">nn.Sequential(Linear(d, 4*d), GELU(), Linear(4*d, d))</div><p>The FFN expands to 4× the model dimension in the middle layer. This expansion is where most "storage capacity" for factual knowledge lives. GPT-3's FFN layers are estimated to store ~75% of the model's factual knowledge.</p></div>
+        <div class="anno-item"><div class="anno-line">self.head.weight = self.tok_emb.weight</div><p><strong>Weight tying</strong>: the output projection (vocab logits) shares weights with the input embedding table. This halves the parameters of these two large matrices and, surprisingly, usually <em>improves</em> model quality — the same representation is used for both encoding and decoding.</p></div>
+        <div class="anno-item"><div class="anno-line">torch.tril(torch.ones(T,T))</div><p>Lower triangular matrix of 1s. Passed as the causal mask to attention. Position i can attend to positions 0...i but not i+1...T-1. This is what makes it an autoregressive (left-to-right) language model.</p></div>
+        <div class="anno-item"><div class="anno-line">logits: [B, T, vocab_size]</div><p>For each position in the sequence, the model outputs a probability distribution over the entire vocabulary (~50K tokens). Training: compare predicted token at position i to the actual token at position i+1. Generation: sample from the distribution at the last position.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">📊 Scale</div>
+  <h2>How transformer config changes with model size</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Model</th><th>Layers (N)</th><th>Heads</th><th>Embed Dim</th><th>Params</th><th>Training tokens</th></tr></thead>
+      <tbody>
+        <tr><td>GPT-2 Small</td><td>12</td><td>12</td><td>768</td><td>117M</td><td>40B</td></tr>
+        <tr><td>GPT-3</td><td>96</td><td>96</td><td>12,288</td><td>175B</td><td>300B</td></tr>
+        <tr><td>Llama 3 8B</td><td>32</td><td>32</td><td>4,096</td><td>8B</td><td>15T</td></tr>
+        <tr><td>Llama 3 70B</td><td>80</td><td>64</td><td>8,192</td><td>70B</td><td>15T</td></tr>
+        <tr><td>Claude 3 Opus (est.)</td><td>~120</td><td>~80</td><td>~8192</td><td>~2T</td><td>~5T+</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box box-info"><div class="box-label">💡 Scaling Laws</div><p>Research (Chinchilla scaling laws) shows: for a given compute budget, it's better to train a <em>smaller</em> model on <em>more data</em> rather than a huge model on less data. Llama 3 (8B trained on 15T tokens) outperforms GPT-3 (175B on 300B tokens) on many benchmarks. Data efficiency matters as much as parameter count.</p></div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 10</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>A transformer block = LayerNorm + Attention + Residual + LayerNorm + FFN + Residual</h4><p>This pattern repeats N times. Each repetition refines the token representations — from raw token identity to deep contextual understanding.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Residual connections are non-negotiable</h4><p>Without them, gradients vanish in deep networks. With them, the model learns incremental improvements at each layer rather than complete transformations.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>FFN layers store knowledge; attention routes it</h4><p>Attention decides which tokens to combine. FFN processes and stores knowledge about patterns. Together they explain most of what makes LLMs surprisingly knowledgeable.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="09-attention.html" class="fnav-btn"><span class="fn-label">← Chapter 09</span><span class="fn-title">Attention</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:66.6%"></div></div>
+  <a href="11-training-loop.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Training Loop</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+</body>
+</html>

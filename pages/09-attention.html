@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>09 — Attention Mechanism | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 09 · Language Models</div>
+  <h1><span class="grad">The Attention</span><br><span class="grad">Mechanism</span></h1>
+  <p class="subtitle">"Attention is All You Need" — the 2017 Google paper that changed everything. Attention lets every token look at every other token and decide: "which words matter most for understanding me right now?"</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 30 min</span>
+    <span class="hero-tag"><span>👁️</span> QKV</span>
+    <span class="hero-tag"><span>🧮</span> Softmax scores</span>
+    <span class="hero-tag"><span>💻</span> From scratch</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 The Problem it Solves</div>
+  <h2>Why previous models failed at long-range understanding</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Read this sentence: <em>"The <strong>trophy</strong> didn't fit in the suitcase because <strong>it</strong> was too large."</em> What does "it" refer to? The trophy! But how did you know? You looked back at the beginning of the sentence and connected "it" to "trophy" based on context. <strong>This is what attention does for AI.</strong> When processing the word "it", the attention mechanism looks back at ALL previous words and figures out which ones are most relevant. "Trophy" gets high attention weight. "The", "fit", "in" get low weight. Result: the model understands "it" = "trophy".</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Attention — "it" looks back and finds "trophy" is most relevant</div>
+    <canvas id="attn-demo-canvas" width="720" height="180" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">🔑 Query, Key, Value</div>
+  <h2>The three ingredients of attention</h2>
+  <p>Each token creates three vectors from its embedding. These three vectors work like a search engine:</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">❓</div>
+      <h3>Query (Q) — "What am I looking for?"</h3>
+      <p>The current token asking a question. "it" creates a Query that asks: "Who or what am I? Find me my referent." The Query represents what this token wants to know about the context.</p>
+      <div class="formula" style="font-size:11px;margin-top:8px;">Q = X · Wq</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔑</div>
+      <h3>Key (K) — "What do I contain?"</h3>
+      <p>Every token creates a Key that says: "Here's what I am." "trophy" creates a Key advertising its meaning: "I am a physical object, a noun, a potential referent." Keys are matched against Queries.</p>
+      <div class="formula" style="font-size:11px;margin-top:8px;">K = X · Wk</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">💎</div>
+      <h3>Value (V) — "What do I share?"</h3>
+      <p>When a Query matches a Key strongly, the corresponding Value gets retrieved. The Value is the actual information from that token — its rich semantic content — that gets blended into the current token's representation.</p>
+      <div class="formula" style="font-size:11px;margin-top:8px;">V = X · Wv</div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Scaled Dot-Product Attention — The Core Formula</div>
+    <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+      <!-- Input X -->
+      <rect x="10" y="100" width="80" height="60" rx="8" fill="rgba(6,204,216,.08)" stroke="rgba(6,204,216,.3)" stroke-width="1.5"/>
+      <text x="50" y="125" fill="#06ccd8" font-size="13" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">X</text>
+      <text x="50" y="143" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">tokens × dim</text>
+      <!-- Three branches -->
+      <path d="M90,118 L130,80" fill="none" stroke="#5046e5" stroke-width="1.5"/>
+      <path d="M90,130 L130,130" fill="none" stroke="#f97316" stroke-width="1.5"/>
+      <path d="M90,143 L130,180" fill="none" stroke="#22c55e" stroke-width="1.5"/>
+      <!-- Weight matrices -->
+      <rect x="130" y="60" width="60" height="40" rx="6" fill="rgba(80,70,229,.1)" stroke="rgba(80,70,229,.4)" stroke-width="1.5"/>
+      <text x="160" y="85" fill="#7c74f5" font-size="12" font-family="JetBrains Mono" text-anchor="middle">Wq</text>
+      <rect x="130" y="110" width="60" height="40" rx="6" fill="rgba(249,115,22,.1)" stroke="rgba(249,115,22,.4)" stroke-width="1.5"/>
+      <text x="160" y="135" fill="#f97316" font-size="12" font-family="JetBrains Mono" text-anchor="middle">Wk</text>
+      <rect x="130" y="160" width="60" height="40" rx="6" fill="rgba(34,197,94,.1)" stroke="rgba(34,197,94,.4)" stroke-width="1.5"/>
+      <text x="160" y="185" fill="#22c55e" font-size="12" font-family="JetBrains Mono" text-anchor="middle">Wv</text>
+      <!-- QKV results -->
+      <path d="M190,80 L230,80" fill="none" stroke="#5046e5" stroke-width="1.5" marker-end="url(#qa)"/>
+      <path d="M190,130 L230,130" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#qa)"/>
+      <path d="M190,180 L230,180" fill="none" stroke="#22c55e" stroke-width="1.5" marker-end="url(#qa)"/>
+      <rect x="232" y="60" width="50" height="40" rx="6" fill="rgba(80,70,229,.15)" stroke="#5046e5" stroke-width="1.5"/>
+      <text x="257" y="85" fill="#0f172a" font-size="14" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">Q</text>
+      <rect x="232" y="110" width="50" height="40" rx="6" fill="rgba(249,115,22,.15)" stroke="#f97316" stroke-width="1.5"/>
+      <text x="257" y="135" fill="#0f172a" font-size="14" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">K</text>
+      <rect x="232" y="160" width="50" height="40" rx="6" fill="rgba(34,197,94,.15)" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="257" y="185" fill="#0f172a" font-size="14" font-family="JetBrains Mono" text-anchor="middle" font-weight="700">V</text>
+      <!-- QK dot product -->
+      <path d="M282,80 L330,105" fill="none" stroke="#5046e5" stroke-width="1.5"/>
+      <path d="M282,130 L330,110" fill="none" stroke="#f97316" stroke-width="1.5"/>
+      <rect x="330" y="90" width="90" height="40" rx="6" fill="rgba(80,70,229,.08)" stroke="rgba(80,70,229,.3)" stroke-width="1.5"/>
+      <text x="375" y="108" fill="#7c74f5" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Q · Kᵀ</text>
+      <text x="375" y="122" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">dot product scores</text>
+      <!-- Scale -->
+      <path d="M420,110 L460,110" fill="none" stroke="#5046e5" stroke-width="1.5" marker-end="url(#qa)"/>
+      <text x="440" y="100" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">÷ √dk</text>
+      <rect x="462" y="90" width="70" height="40" rx="6" fill="rgba(80,70,229,.1)" stroke="rgba(80,70,229,.3)" stroke-width="1.5"/>
+      <text x="497" y="108" fill="#7c74f5" font-size="10" font-family="JetBrains Mono" text-anchor="middle">scaled</text>
+      <text x="497" y="122" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">scores</text>
+      <!-- Softmax -->
+      <path d="M532,110 L568,110" fill="none" stroke="#5046e5" stroke-width="1.5" marker-end="url(#qa)"/>
+      <text x="550" y="100" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">softmax</text>
+      <rect x="570" y="90" width="70" height="40" rx="6" fill="rgba(6,204,216,.1)" stroke="rgba(6,204,216,.3)" stroke-width="1.5"/>
+      <text x="605" y="108" fill="#06ccd8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">attention</text>
+      <text x="605" y="122" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">weights</text>
+      <!-- × V -->
+      <path d="M605,90 L605,200" fill="none" stroke="#06ccd8" stroke-width="1.5"/>
+      <path d="M282,180 L640,180" fill="none" stroke="#22c55e" stroke-width="1.5"/>
+      <circle cx="640" cy="180" r="16" fill="rgba(80,70,229,.15)" stroke="#5046e5" stroke-width="1.5"/>
+      <text x="640" y="185" fill="#0f172a" font-size="12" font-family="JetBrains Mono" text-anchor="middle">×</text>
+      <!-- Output -->
+      <path d="M656,180 L698,130" fill="none" stroke="#5046e5" stroke-width="1.5" marker-end="url(#qa)"/>
+      <rect x="700" y="100" width="16" height="60" rx="4" fill="rgba(80,70,229,.3)" stroke="#5046e5" stroke-width="1.5"/>
+      <text x="708" y="165" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle" transform="rotate(-90,708,165)">output</text>
+      <!-- Formula at bottom -->
+      <text x="360" y="240" fill="#7c74f5" font-size="13" font-family="JetBrains Mono" text-anchor="middle">Attention(Q,K,V) = softmax( Q·Kᵀ / √dk ) · V</text>
+      <defs><marker id="qa" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5046e5"/></marker></defs>
+    </svg>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">🔥 Attention Heatmap</div>
+  <h2>What the model actually "looks at"</h2>
+  <p>Each row = a token asking "which other tokens should I attend to?" Brighter = higher attention weight. Row sums to 1.0 (after softmax).</p>
+  <div class="diagram-wrap">
+    <div class="diagram-title">Self-Attention Weights — "The animal didn't cross because it was tired"</div>
+    <canvas id="heatmap-canvas" width="600" height="300" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">💻 Code</div>
+  <h2>Self-attention from scratch in Python</h2>
+  <div class="annotated-block">
+    <div class="annotated-header">👁️ Scaled Dot-Product Attention — <span class="hl">attention.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> torch
+<span class="k">import</span> torch.nn <span class="k">as</span> nn
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+<span class="k">import</span> math
+
+<span class="k">class</span> <span class="cl">SelfAttention</span>(nn.Module):
+    <span class="k">def</span> <span class="f">__init__</span>(<span class="self">self</span>, embed_dim, num_heads):
+        <span class="f">super</span>().<span class="f">__init__</span>()
+        <span class="self">self</span>.num_heads = num_heads
+        <span class="self">self</span>.head_dim  = embed_dim // num_heads
+
+        <span class="c"># Three weight matrices: Q, K, V</span>
+        <span class="self">self</span>.Wq = nn.<span class="cl">Linear</span>(embed_dim, embed_dim, bias=<span class="b">False</span>)
+        <span class="self">self</span>.Wk = nn.<span class="cl">Linear</span>(embed_dim, embed_dim, bias=<span class="b">False</span>)
+        <span class="self">self</span>.Wv = nn.<span class="cl">Linear</span>(embed_dim, embed_dim, bias=<span class="b">False</span>)
+        <span class="self">self</span>.out_proj = nn.<span class="cl">Linear</span>(embed_dim, embed_dim)
+
+    <span class="k">def</span> <span class="f">forward</span>(<span class="self">self</span>, x, mask=<span class="b">None</span>):
+        B, T, C = x.shape  <span class="c"># batch, seq_len, embed_dim</span>
+        H = <span class="self">self</span>.num_heads
+        d = <span class="self">self</span>.head_dim
+
+        <span class="c"># Project to Q, K, V</span>
+        Q = <span class="self">self</span>.Wq(x)  <span class="c"># [B, T, C]</span>
+        K = <span class="self">self</span>.Wk(x)  <span class="c"># [B, T, C]</span>
+        V = <span class="self">self</span>.Wv(x)  <span class="c"># [B, T, C]</span>
+
+        <span class="c"># Reshape for multi-head: [B,T,H,d] → [B,H,T,d]</span>
+        Q = Q.<span class="f">view</span>(B,T,H,d).<span class="f">transpose</span>(<span class="n">1</span>,<span class="n">2</span>)
+        K = K.<span class="f">view</span>(B,T,H,d).<span class="f">transpose</span>(<span class="n">1</span>,<span class="n">2</span>)
+        V = V.<span class="f">view</span>(B,T,H,d).<span class="f">transpose</span>(<span class="n">1</span>,<span class="n">2</span>)
+
+        <span class="c"># Attention scores: Q·Kᵀ / √d</span>
+        scores = (Q @ K.<span class="f">transpose</span>(-<span class="n">2</span>,-<span class="n">1</span>)) / math.<span class="f">sqrt</span>(d)
+
+        <span class="c"># Causal mask: token can only see PAST tokens</span>
+        <span class="k">if</span> mask <span class="k">is not</span> <span class="b">None</span>:
+            scores = scores.<span class="f">masked_fill</span>(mask == <span class="n">0</span>, <span class="f">float</span>(<span class="s">'-inf'</span>))
+
+        <span class="c"># Softmax → attention weights (sum to 1)</span>
+        attn = F.<span class="f">softmax</span>(scores, dim=-<span class="n">1</span>)  <span class="c"># [B,H,T,T]</span>
+
+        <span class="c"># Weighted sum of Values</span>
+        out = attn @ V  <span class="c"># [B, H, T, d]</span>
+
+        <span class="c"># Concat heads → project back</span>
+        out = out.<span class="f">transpose</span>(<span class="n">1</span>,<span class="n">2</span>).<span class="f">contiguous</span>().<span class="f">view</span>(B,T,C)
+        <span class="k">return</span> <span class="self">self</span>.out_proj(out)</div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">self.Wq, self.Wk, self.Wv</div><p>Three separate learned weight matrices. Each token's embedding is multiplied by all three to get its Query, Key, and Value vectors. These weights are learned during training — they determine <em>what</em> kind of information each role extracts.</p></div>
+        <div class="anno-item"><div class="anno-line">scores = (Q @ K.transpose(-2,-1)) / math.sqrt(d)</div><p>For each pair of tokens (i,j), compute how much token i should attend to token j: dot product of Q_i and K_j. Large dot product = high relevance. Divide by √d to prevent the softmax from saturating when d is large.</p></div>
+        <div class="anno-item"><div class="anno-line">mask == 0 → fill with -inf</div><p>The <strong>causal mask</strong> prevents tokens from "peeking" at future tokens during training. Token 5 can see tokens 1–5 but not 6, 7, 8... -inf before softmax → 0 after softmax → zero attention to future tokens.</p></div>
+        <div class="anno-item"><div class="anno-line">attn = F.softmax(scores, dim=-1)</div><p>Converts raw scores to probabilities that sum to 1.0 for each token's row. Now each token has a probability distribution over all other tokens — its "attention distribution".</p></div>
+        <div class="anno-item"><div class="anno-line">out = attn @ V</div><p>Weighted average of Value vectors, weighted by attention scores. If token "it" attends 80% to "trophy" and 5% each to "the", "didn't", "fit"... — the output is mostly the trophy's value vector. This is how context flows into each token.</p></div>
+        <div class="anno-item"><div class="anno-line">Multi-head (H heads)</div><p>Running H attention operations in parallel with different Wq/Wk/Wv matrices. Each head can specialize: one might track subject-verb agreement, another might track coreference (like "it"→"trophy"), another might track long-range dependencies.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 09</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Attention = weighted aggregation over all tokens</h4><p>Every token produces Q, K, V. Scores = Q·Kᵀ/√d. Weights = softmax(scores). Output = weights × V. Each token's output is a blend of all other tokens' values, weighted by relevance.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>The causal mask prevents cheating</h4><p>During language model training, future tokens are masked to -∞ so the model can't see them. This forces the model to predict the next token from context only — the core training task.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Multi-head attention = multiple perspectives</h4><p>H heads run in parallel with independent weight matrices. Each head can learn a different type of relationship: syntax, coreference, long-range dependency. Their outputs are concatenated and projected.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="08-embeddings.html" class="fnav-btn"><span class="fn-label">← Chapter 08</span><span class="fn-title">Embeddings</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+  <a href="10-transformer.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Transformer Architecture</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Attention demo canvas
+(function(){
+  const c=document.getElementById('attn-demo-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height;
+  const sentence=["The","trophy","didn't","fit","in","the","suitcase","because","it","was","too","large"];
+  const itIdx=8;
+  // Attention weights for "it" (token 8)
+  const weights=[0.01,0.45,0.05,0.08,0.02,0.02,0.07,0.06,0.0,0.08,0.04,0.12];
+  const tokenW=(W-20)/sentence.length;
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    sentence.forEach((word,i)=>{
+      const x=10+i*tokenW;
+      const w=tokenW-4;
+      const isIt=i===itIdx;
+      const attnW=weights[i];
+      // Attention arc from "it" to others
+      if(!isIt&&attnW>0.02){
+        const itX=10+itIdx*tokenW+tokenW/2;
+        const tokX=x+w/2;
+        const curve=H*0.6;
+        ctx.beginPath();
+        ctx.moveTo(itX,H*0.35);
+        ctx.quadraticCurveTo((itX+tokX)/2,curve*(1-attnW*1.5+0.2),tokX,H*0.35);
+        ctx.strokeStyle=`rgba(80,70,229,${attnW*2})`;
+        ctx.lineWidth=attnW*12;
+        ctx.stroke();
+      }
+      // Token box
+      ctx.fillStyle=isIt?'rgba(249,115,22,.2)':attnW>0.1?`rgba(80,70,229,${attnW*2})`:'rgba(14,14,26,.8)';
+      ctx.strokeStyle=isIt?'#f97316':attnW>0.15?'#5046e5':'#1a1a34';
+      ctx.lineWidth=isIt?2:1;
+      ctx.beginPath();ctx.roundRect(x,H*0.1,w,H*0.4,6);ctx.fill();ctx.stroke();
+      // Word text
+      ctx.fillStyle=isIt?'#f97316':attnW>0.1?'#d0d4e8':'#5c6082';
+      ctx.font=`${isIt?'bold ':''} 11px DM Sans,sans-serif`;ctx.textAlign='center';
+      ctx.fillText(word,x+w/2,H*0.35);
+      // Attention weight
+      if(attnW>0.02){
+        ctx.fillStyle='#7c74f5';ctx.font='9px JetBrains Mono,monospace';
+        ctx.fillText(attnW.toFixed(2),x+w/2,H*0.6);
+      }
+    });
+    ctx.fillStyle='#64748b';ctx.font='11px DM Sans';ctx.textAlign='center';
+    ctx.fillText(`When processing "it" — the model attends most to "trophy" (45%) and "large" (12%)`,W/2,H-8);
+    t+=.005;requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Heatmap
+(function(){
+  const c=document.getElementById('heatmap-canvas');
+  if(!c)return;
+  const tokens=["The","animal","didn't","cross","because","it","was","tired"];
+  // Attention matrix (8×8) — causal, row-normalized
+  const weights=[
+    [1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
+    [0.3,0.7,0.0,0.0,0.0,0.0,0.0,0.0],
+    [0.1,0.2,0.7,0.0,0.0,0.0,0.0,0.0],
+    [0.1,0.2,0.1,0.6,0.0,0.0,0.0,0.0],
+    [0.1,0.1,0.1,0.2,0.5,0.0,0.0,0.0],
+    [0.05,0.45,0.05,0.1,0.15,0.2,0.0,0.0],// "it" attends to "animal"
+    [0.05,0.1,0.05,0.1,0.1,0.3,0.3,0.0],
+    [0.05,0.15,0.05,0.1,0.1,0.15,0.15,0.25]
+  ];
+  drawAttentionHeatmap('heatmap-canvas',tokens,weights);
+})();
+</script>
+</body>
+</html>

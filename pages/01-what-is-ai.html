@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 — What is AI? | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+
+<style>
+/* Perceptron interactive */
+.perceptron-demo{background:var(--panel);border:1px solid var(--wire);border-radius:16px;padding:28px;margin:28px 0;}
+.perceptron-demo .controls{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;}
+.slider-group label{display:block;font-size:12px;color:var(--text-dim);margin-bottom:6px;font-family:'Space Grotesk',sans-serif;font-weight:600;}
+.slider-group .val{font-family:'JetBrains Mono',monospace;color:var(--signal-l);font-size:13px;}
+.output-box{background:var(--code-bg);border:1px solid var(--wire);border-radius:10px;padding:16px 20px;text-align:center;}
+.output-box .out-val{font-family:'JetBrains Mono',monospace;font-size:36px;font-weight:700;}
+.output-box .out-label{font-size:12px;color:var(--text-dim);margin-top:4px;}
+/* Tab styling */
+.tabs{display:flex;gap:0;border:1px solid var(--wire);border-radius:10px;overflow:hidden;margin-bottom:24px;}
+.tab-btn{flex:1;padding:10px 16px;background:var(--panel);border:none;color:var(--text-dim);font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;border-right:1px solid var(--wire);}
+.tab-btn:last-child{border-right:none;}
+.tab-btn.active{background:rgba(80,70,229,.15);color:var(--signal-l);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 01 · Foundations</div>
+  <h1><span class="grad">What is</span><br><span class="grad">Artificial Intelligence?</span></h1>
+  <p class="subtitle">Before training a model, you must understand what it IS. We start at the very beginning — a single neuron — and build up from there.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 15 min read</span>
+    <span class="hero-tag"><span>🧬</span> Neuron biology</span>
+    <span class="hero-tag"><span>💻</span> First Python code</span>
+    <span class="hero-tag"><span>👶</span> Beginner</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<!-- SECTION 1: Baby Analogy -->
+<section class="section fade-up">
+  <div class="section-label">🐣 Start Here</div>
+  <h2>Think of your brain first</h2>
+  <p>Your brain has about <strong>86 billion neurons</strong>. Each one is a tiny cell that receives signals from other neurons, does a tiny calculation, and then either fires (sends a signal forward) or stays quiet. That's it. And from that simple act, repeated billions of times per second, comes thought, memory, language, emotion — everything.</p>
+
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p><strong>Imagine a room full of light switches.</strong> Each switch can turn ON or OFF based on whether enough neighbors are ON. If you flip some switches on the left, the signal travels through the room, switch by switch, until the switches on the right light up with an answer. That's a neural network. Simple? Yes. Powerful? Incredibly.</p>
+  </div>
+
+  <p>Artificial Intelligence (AI) copies this idea. Instead of biological neurons, we use <strong>math functions</strong>. Instead of electrical signals, we use <strong>numbers</strong>. And instead of evolution wiring the brain, we use <strong>data + algorithms</strong> to wire the artificial brain.</p>
+</section>
+
+<!-- SECTION 2: Biological vs Artificial Neuron -->
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">🔬 Core Concept</div>
+  <h2>Biological vs Artificial Neuron</h2>
+  <p>The artificial neuron (also called a <em>perceptron</em>) directly mimics the structure of a real brain cell. Here's the side-by-side comparison:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Biological Neuron ↔ Artificial Neuron (Perceptron)</div>
+    <svg viewBox="0 0 820 280" xmlns="http://www.w3.org/2000/svg">
+      <!-- LEFT: Biological Neuron -->
+      <!-- Dendrites (inputs) -->
+      <line x1="20" y1="60" x2="120" y2="130" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+      <line x1="20" y1="140" x2="120" y2="140" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+      <line x1="20" y1="220" x2="120" y2="155" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+      <!-- Animated signal on dendrites -->
+      <circle r="5" fill="#06ccd8" opacity="0.9"><animateMotion dur="2s" repeatCount="indefinite" path="M20,60 L120,130"/></circle>
+      <circle r="5" fill="#06ccd8" opacity="0.9"><animateMotion dur="2.5s" repeatCount="indefinite" path="M20,140 L120,140"/></circle>
+      <circle r="5" fill="#06ccd8" opacity="0.9"><animateMotion dur="1.8s" repeatCount="indefinite" path="M20,220 L120,155"/></circle>
+      <!-- Labels: dendrites -->
+      <text x="10" y="56" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="end">Signal</text>
+      <text x="10" y="138" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="end">Signal</text>
+      <text x="10" y="218" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="end">Signal</text>
+      <!-- Cell body (soma) -->
+      <ellipse cx="155" cy="140" rx="40" ry="32" fill="#f8faff" stroke="#5046e5" stroke-width="2"/>
+      <text x="155" y="136" fill="#0f172a" font-size="10" font-family="DM Sans" text-anchor="middle">Cell</text>
+      <text x="155" y="149" fill="#0f172a" font-size="10" font-family="DM Sans" text-anchor="middle">Body</text>
+      <!-- Axon -->
+      <line x1="195" y1="140" x2="290" y2="140" stroke="#5046e5" stroke-width="3" stroke-linecap="round"/>
+      <circle r="5" fill="#5046e5"><animateMotion dur="1.5s" repeatCount="indefinite" path="M195,140 L290,140"/></circle>
+      <!-- Axon terminal -->
+      <circle cx="300" cy="140" r="8" fill="#5046e5" opacity="0.8">
+        <animate attributeName="opacity" values="0.4;1;0.4" dur="1.5s" repeatCount="indefinite"/>
+      </circle>
+      <!-- Labels bio -->
+      <text x="60" y="100" fill="#64748b" font-size="10" font-family="DM Sans">Dendrites</text>
+      <text x="155" y="195" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Soma</text>
+      <text x="240" y="130" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Axon</text>
+      <text x="305" y="165" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Terminal</text>
+      <!-- Title -->
+      <text x="160" y="255" fill="#5046e5" font-size="13" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Biological Neuron</text>
+
+      <!-- CENTER divider -->
+      <line x1="400" y1="20" x2="400" y2="260" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="400" y="144" fill="#475569" font-size="12" font-family="JetBrains Mono" text-anchor="middle">↔</text>
+
+      <!-- RIGHT: Artificial Neuron (Perceptron) -->
+      <!-- Inputs x1, x2, x3 -->
+      <line x1="430" y1="70" x2="565" y2="128" stroke="#e2e8f0" stroke-width="2"/>
+      <line x1="430" y1="140" x2="565" y2="140" stroke="#e2e8f0" stroke-width="2"/>
+      <line x1="430" y1="210" x2="565" y2="152" stroke="#e2e8f0" stroke-width="2"/>
+      <!-- Animated -->
+      <circle r="4" fill="#06ccd8"><animateMotion dur="2s" repeatCount="indefinite" path="M430,70 L565,128"/></circle>
+      <circle r="4" fill="#06ccd8"><animateMotion dur="2.5s" repeatCount="indefinite" path="M430,140 L565,140"/></circle>
+      <circle r="4" fill="#06ccd8"><animateMotion dur="1.8s" repeatCount="indefinite" path="M430,210 L565,152"/></circle>
+      <!-- Input labels -->
+      <circle cx="430" cy="70" r="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+      <text x="430" y="74" fill="#0f172a" font-size="11" font-family="JetBrains Mono" text-anchor="middle">x₁</text>
+      <circle cx="430" cy="140" r="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+      <text x="430" y="144" fill="#0f172a" font-size="11" font-family="JetBrains Mono" text-anchor="middle">x₂</text>
+      <circle cx="430" cy="210" r="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+      <text x="430" y="214" fill="#0f172a" font-size="11" font-family="JetBrains Mono" text-anchor="middle">x₃</text>
+      <!-- Weight labels on lines -->
+      <text x="492" y="92" fill="#f97316" font-size="11" font-family="JetBrains Mono">w₁</text>
+      <text x="492" y="133" fill="#f97316" font-size="11" font-family="JetBrains Mono">w₂</text>
+      <text x="492" y="192" fill="#f97316" font-size="11" font-family="JetBrains Mono">w₃</text>
+      <!-- Summation node -->
+      <circle cx="600" cy="140" r="36" fill="#f8faff" stroke="#5046e5" stroke-width="2"/>
+      <text x="600" y="136" fill="#0f172a" font-size="13" font-family="JetBrains Mono" text-anchor="middle">Σ</text>
+      <text x="600" y="153" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">+bias</text>
+      <!-- Activation -->
+      <line x1="636" y1="140" x2="680" y2="140" stroke="#5046e5" stroke-width="2"/>
+      <rect x="680" y="124" width="44" height="32" rx="6" fill="#f8faff" stroke="#06ccd8" stroke-width="1.5"/>
+      <text x="702" y="143" fill="#06ccd8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">f(x)</text>
+      <!-- Output -->
+      <line x1="724" y1="140" x2="790" y2="140" stroke="#06ccd8" stroke-width="2"/>
+      <circle r="5" fill="#06ccd8"><animateMotion dur="1s" repeatCount="indefinite" path="M724,140 L790,140"/></circle>
+      <text x="796" y="144" fill="#0f172a" font-size="11" font-family="JetBrains Mono">ŷ</text>
+      <!-- Labels artificial -->
+      <text x="430" y="238" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Inputs</text>
+      <text x="600" y="195" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Weighted Sum</text>
+      <text x="702" y="170" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Activation</text>
+      <text x="790" y="165" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Output</text>
+      <text x="608" y="255" fill="#06ccd8" font-size="13" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Artificial Neuron (Perceptron)</text>
+    </svg>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Biological Neuron</th><th>Artificial Neuron (Perceptron)</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>Dendrites</td><td>Input values (x₁, x₂, x₃…)</td><td>Receive information from the world</td></tr>
+        <tr><td>Synapse strength</td><td>Weights (w₁, w₂, w₃…)</td><td>How important is each input? High weight = more influence</td></tr>
+        <tr><td>Cell body (Soma)</td><td>Weighted sum Σ(xᵢ·wᵢ) + bias</td><td>Add everything up, plus a baseline adjustment</td></tr>
+        <tr><td>Firing threshold</td><td>Activation function f(x)</td><td>Should this neuron fire or not? (stay 0 or become positive)</td></tr>
+        <tr><td>Axon signal</td><td>Output ŷ</td><td>The answer this neuron sends forward</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- SECTION 3: The Math Formula -->
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">📐 The Math</div>
+  <h2>The perceptron formula</h2>
+  <p>The artificial neuron does ONE simple mathematical operation. Everything in AI, including Claude, is billions of these:</p>
+
+  <div class="formula">output = f( x₁·w₁ + x₂·w₂ + x₃·w₃ + bias )</div>
+
+  <div class="box box-baby">
+    <div class="box-label">👶 What This Means</div>
+    <p><strong>x</strong> = the input (like a pixel value, or a word's number). <strong>w</strong> = the weight (how much does this input matter?). <strong>bias</strong> = a nudge that shifts the decision boundary. <strong>f()</strong> = the activation function — it decides whether the neuron should "fire" or not. Together: multiply each input by its importance, add them all up, add a constant nudge, then squish the result into a useful form.</p>
+  </div>
+
+  <h3 style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin:24px 0 12px;">Example: Is this email spam?</h3>
+  <p>Let's say we're deciding if an email is spam. Our inputs:</p>
+  <div class="cards">
+    <div class="card"><div class="card-icon">📧</div><h3>x₁ = 0.9</h3><p>Contains the word "FREE" (highly present)</p></div>
+    <div class="card"><div class="card-icon">💰</div><h3>x₂ = 0.8</h3><p>Contains "WIN MONEY" (very present)</p></div>
+    <div class="card"><div class="card-icon">👤</div><h3>x₃ = 0.1</h3><p>Known sender? (barely)</p></div>
+  </div>
+  <p>Weights the neuron learned: w₁=0.7, w₂=0.8, w₃=−0.9, bias=−0.3</p>
+  <div class="formula">sum = 0.9×0.7 + 0.8×0.8 + 0.1×(−0.9) + (−0.3) = 0.63 + 0.64 − 0.09 − 0.3 = 0.88</div>
+  <div class="formula">output = sigmoid(0.88) ≈ 0.71 → 71% chance of SPAM ✓</div>
+  <div class="box box-info"><div class="box-label">💡 Key Insight</div><p>The weights <strong>encode the knowledge</strong>. When we say "AI learns", we mean the weights change to become better and better at their job. The entire process of training is just: find the right weights.</p></div>
+</section>
+
+<!-- SECTION 4: First Python Code -->
+<section class="section fade-up fade-up-d3">
+  <div class="section-label">💻 Code</div>
+  <h2>Your first neuron in Python</h2>
+  <p>Let's build a single neuron from scratch using only NumPy (Python's math library). Every line explained:</p>
+
+  <div class="annotated-block">
+    <div class="annotated-header">🧬 Single Neuron from Scratch <span class="hl">— neuron.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> <span class="f">numpy</span> <span class="k">as</span> np
+
+<span class="c"># ── The Neuron Class ──────────────────</span>
+<span class="k">class</span> <span class="cl">Neuron</span>:
+    <span class="k">def</span> <span class="f">__init__</span>(<span class="self">self</span>, n_inputs):
+        <span class="c"># Random small weights (not 0!)</span>
+        <span class="self">self</span>.weights = np.<span class="f">random.randn</span>(n_inputs) * <span class="n">0.01</span>
+        <span class="c"># Bias starts at 0</span>
+        <span class="self">self</span>.bias = <span class="n">0.0</span>
+
+    <span class="k">def</span> <span class="f">sigmoid</span>(<span class="self">self</span>, z):
+        <span class="c"># Squish any number → (0, 1)</span>
+        <span class="k">return</span> <span class="n">1</span> / (<span class="n">1</span> + np.<span class="f">exp</span>(-z))
+
+    <span class="k">def</span> <span class="f">forward</span>(<span class="self">self</span>, inputs):
+        <span class="c"># Step 1: Weighted sum</span>
+        z = np.<span class="f">dot</span>(inputs, <span class="self">self</span>.weights) + <span class="self">self</span>.bias
+        <span class="c"># Step 2: Activation</span>
+        <span class="k">return</span> <span class="self">self</span>.<span class="f">sigmoid</span>(z)
+
+<span class="c"># ── Use the Neuron ─────────────────────</span>
+neuron = <span class="cl">Neuron</span>(n_inputs=<span class="n">3</span>)
+
+<span class="c"># Our spam email features</span>
+email = np.<span class="f">array</span>([<span class="n">0.9</span>, <span class="n">0.8</span>, <span class="n">0.1</span>])
+
+<span class="c"># Set weights manually (normally learned)</span>
+neuron.weights = np.<span class="f">array</span>([<span class="n">0.7</span>, <span class="n">0.8</span>, -<span class="n">0.9</span>])
+neuron.bias = -<span class="n">0.3</span>
+
+result = neuron.<span class="f">forward</span>(email)
+<span class="f">print</span>(<span class="s">f"Spam probability: </span>{result:<span class="n">.2f</span>}<span class="s">"</span>)
+<span class="c"># Output: Spam probability: 0.71</span></div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">import numpy as np</div><p>NumPy gives us fast array math. <code>np.dot()</code> does the weighted sum in one line instead of a loop.</p></div>
+        <div class="anno-item"><div class="anno-line">self.weights = np.random.randn(n_inputs) * 0.01</div><p>Why random? If all weights start at 0, every neuron learns the same thing (symmetry problem). Small random values break symmetry. We multiply by 0.01 to keep values tiny at first.</p></div>
+        <div class="anno-item"><div class="anno-line">def sigmoid(self, z):</div><p>The sigmoid function squishes ANY number into the range (0, 1). Useful for probabilities. If z is very negative → output ≈ 0. If z is very positive → output ≈ 1.</p></div>
+        <div class="anno-item"><div class="anno-line">z = np.dot(inputs, self.weights) + self.bias</div><p>This is THE core computation: x₁w₁ + x₂w₂ + x₃w₃ + bias. <code>np.dot()</code> does all the multiplication and addition at once using efficient linear algebra.</p></div>
+        <div class="anno-item"><div class="anno-line">return self.sigmoid(z)</div><p>Apply the activation function to the raw sum. Without this, stacking many neurons would do nothing useful — they'd all be linear and equivalent to one neuron.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Perceptron -->
+  <div class="perceptron-demo">
+    <div class="demo-title">Interactive Perceptron — Adjust inputs &amp; see the output change</div>
+    <div class="controls">
+      <div>
+        <div class="slider-group">
+          <label>Input x₁ (e.g. "FREE" presence): <span class="val" id="v1">0.9</span></label>
+          <input type="range" min="0" max="1" step="0.01" value="0.9" oninput="document.getElementById('v1').textContent=this.value;updateNeuron()">
+        </div>
+        <div class="slider-group" style="margin-top:12px">
+          <label>Input x₂ (e.g. "WIN MONEY"): <span class="val" id="v2">0.8</span></label>
+          <input type="range" min="0" max="1" step="0.01" value="0.8" oninput="document.getElementById('v2').textContent=this.value;updateNeuron()">
+        </div>
+        <div class="slider-group" style="margin-top:12px">
+          <label>Input x₃ (known sender?): <span class="val" id="v3">0.1</span></label>
+          <input type="range" min="0" max="1" step="0.01" value="0.1" oninput="document.getElementById('v3').textContent=this.value;updateNeuron()">
+        </div>
+      </div>
+      <div>
+        <div class="output-box">
+          <div class="out-val" id="neuron-out" style="color:var(--spark)">0.71</div>
+          <div class="out-label" id="neuron-label">71% chance of SPAM</div>
+        </div>
+        <div style="margin-top:12px;background:var(--code-bg);border:1px solid var(--wire);border-radius:8px;padding:12px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);" id="neuron-calc">
+          z = 0.9×0.7 + 0.8×0.8 + 0.1×(−0.9) − 0.3 = 0.88<br>
+          output = σ(0.88) = 0.71
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: Types of ML -->
+<section class="section fade-up">
+  <div class="section-label">🗺 Landscape</div>
+  <h2>Types of Machine Learning</h2>
+  <p>There are three main ways AI learns. Understanding which type you're dealing with changes everything:</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">🏷️</div>
+      <h3>Supervised Learning</h3>
+      <p>You give the AI <strong>labeled examples</strong>: "this image is a cat", "this email is spam". The AI learns to map inputs to outputs. <em>Used for:</em> image classification, spam detection, translation.</p>
+      <div style="margin-top:12px"><span class="tag">labeled data</span><span class="tag">classification</span><span class="tag">regression</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔍</div>
+      <h3>Unsupervised Learning</h3>
+      <p>No labels. The AI finds <strong>hidden patterns</strong> in raw data. It might group similar things together without being told what the groups are. <em>Used for:</em> clustering, anomaly detection, compression.</p>
+      <div style="margin-top:12px"><span class="tag">clustering</span><span class="tag">no labels</span><span class="tag">patterns</span></div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎮</div>
+      <h3>Reinforcement Learning</h3>
+      <p>The AI takes <strong>actions in an environment</strong> and receives rewards or penalties. It learns which actions maximize rewards. <em>Used for:</em> games, robotics, RLHF for LLMs like Claude.</p>
+      <div style="margin-top:12px"><span class="tag">reward</span><span class="tag">agent</span><span class="tag">environment</span></div>
+    </div>
+  </div>
+
+  <div class="box box-info"><div class="box-label">💡 Where does Claude fit?</div><p>Claude uses <strong>all three</strong>. First, supervised learning on text (predict the next word). Then unsupervised pattern recognition across massive datasets. Finally, Reinforcement Learning from Human Feedback (RLHF) to align responses with what humans actually want. We'll cover all of this in Chapter 15.</p></div>
+</section>
+
+<!-- SECTION 6: History Timeline -->
+<section class="section fade-up">
+  <div class="section-label">📅 History</div>
+  <h2>Key milestones in AI</h2>
+  <div class="timeline">
+    <div class="tl-item"><h4>1943 — First Mathematical Neuron</h4><p>Warren McCulloch &amp; Walter Pitts publish the first mathematical model of a neuron. The idea: boolean logic gates can mimic brain cells.</p></div>
+    <div class="tl-item"><h4>1958 — The Perceptron</h4><p>Frank Rosenblatt invents the Perceptron — the first algorithm that could <em>learn</em> from data by adjusting weights. A physical machine, not just math.</p></div>
+    <div class="tl-item"><h4>1986 — Backpropagation Popularized</h4><p>Rumelhart, Hinton &amp; Williams show how to train multi-layer networks. The key algorithm that made deep learning possible (Chapter 05).</p></div>
+    <div class="tl-item"><h4>2012 — Deep Learning Revolution</h4><p>AlexNet wins ImageNet by a huge margin using deep convolutional networks on GPUs. The modern AI era begins.</p></div>
+    <div class="tl-item"><h4>2017 — Attention is All You Need</h4><p>Google publishes the Transformer paper. The architecture behind GPT, Claude, Gemini, and virtually every modern LLM.</p></div>
+    <div class="tl-item"><h4>2022–2024 — LLM Era</h4><p>ChatGPT, Claude, Gemini reach hundreds of millions of users. AI goes from research curiosity to daily tool. The journey you're learning about now.</p></div>
+  </div>
+</section>
+
+<!-- SECTION 7: Key takeaways -->
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 01</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>A neuron is a simple math function</h4><p>Multiply inputs by weights, sum them up, add bias, squish through activation. That's it. Everything in AI is this, repeated billions of times.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Weights encode the knowledge</h4><p>When we say an AI "learns", the weights in each neuron are changing to become better at the task. The goal of training = finding the right weights.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>There are 3 types of learning</h4><p>Supervised (labeled data), Unsupervised (find patterns), Reinforcement (rewards). Claude uses all three in different stages of training.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><h4>One neuron is almost useless alone</h4><p>A single perceptron can only draw a straight line between two categories. We need many layers of neurons (a deep network) to learn complex patterns. That's next.</p></div></div>
+  </div>
+</section>
+
+</div><!-- end content-area -->
+
+<nav class="page-fnav">
+  <a href="../index.html" class="fnav-btn"><span class="fn-label">← Home</span><span class="fn-title">All Chapters</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:6.6%"></div></div>
+  <a href="02-data.html" class="fnav-btn next"><span class="fn-label">Next Chapter →</span><span class="fn-title">Data &amp; Patterns</span></a>
+</nav>
+</main>
+</div>
+
+<script src="../js/nav.js"></script>
+<script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+function sigmoid(z){ return 1/(1+Math.exp(-z)); }
+function updateNeuron(){
+  const x1=parseFloat(document.getElementById('v1').textContent)||0;
+  const x2=parseFloat(document.getElementById('v2').textContent)||0;
+  const x3=parseFloat(document.getElementById('v3').textContent)||0;
+  const w=[0.7,0.8,-0.9],b=-0.3;
+  const z=x1*w[0]+x2*w[1]+x3*w[2]+b;
+  const out=sigmoid(z);
+  const pct=Math.round(out*100);
+  const el=document.getElementById('neuron-out');
+  el.textContent=(out).toFixed(2);
+  el.style.color=out>0.5?'#ef4444':'#22c55e';
+  document.getElementById('neuron-label').textContent=`${pct}% chance of ${out>0.5?'SPAM ⚠️':'NOT spam ✓'}`;
+  document.getElementById('neuron-calc').innerHTML=`z = ${x1}×0.7 + ${x2}×0.8 + ${x3}×(−0.9) − 0.3 = ${z.toFixed(3)}<br>output = σ(${z.toFixed(3)}) = ${out.toFixed(3)}`;
+}
+</script>
+</body>
+</html>

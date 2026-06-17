@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 — Data & Patterns | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<style>
+.token-viz{display:flex;flex-wrap:wrap;gap:8px;padding:20px;background:var(--code-bg);border:1px solid var(--wire);border-radius:12px;margin:16px 0;}
+.token{padding:6px 12px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;border:1px solid;}
+.freq-bar{display:flex;align-items:center;gap:12px;margin:8px 0;}
+.freq-bar .word{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);min-width:80px;}
+.freq-bar .bar-wrap{flex:1;background:var(--wire);border-radius:3px;height:8px;}
+.freq-bar .bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--signal),var(--pulse));transition:width .6s ease;}
+.freq-bar .count{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--signal-l);min-width:40px;text-align:right;}
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 02 · Foundations</div>
+  <h1><span class="grad">Data &amp;</span><br><span class="grad">Patterns</span></h1>
+  <p class="subtitle">AI doesn't think — it finds patterns. The more times a pattern appears in training data, the stronger the AI learns it. Understanding data IS understanding AI.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 20 min read</span>
+    <span class="hero-tag"><span>📊</span> Data types</span>
+    <span class="hero-tag"><span>🔁</span> Pattern frequency</span>
+    <span class="hero-tag"><span>💻</span> Data pipeline code</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 Core Insight</div>
+  <h2>Repetition = Learning</h2>
+  <p>This is the most fundamental truth about how AI works, and most people never truly grasp it:</p>
+
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Imagine teaching a child what a "dog" is. You show them one picture of a dog — they might not get it. You show them 10 pictures — they start to recognize dogs. You show them 10,000 pictures of dogs, cats, birds — now they understand what makes a dog different from everything else. <strong>AI learns EXACTLY this way.</strong> Show it a pattern once = weak learning. Show it a million times = strong, reliable learning. The pattern isn't "memorized" — it's <em>compressed into the weights</em>.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Frequency of Pattern in Training Data → Strength of Learning</div>
+    <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg">
+      <!-- Axes -->
+      <line x1="60" y1="220" x2="720" y2="220" stroke="#e2e8f0" stroke-width="1.5"/>
+      <line x1="60" y1="30" x2="60" y2="220" stroke="#e2e8f0" stroke-width="1.5"/>
+      <!-- X label -->
+      <text x="390" y="255" fill="#64748b" font-size="12" font-family="DM Sans" text-anchor="middle">Times pattern appears in training data →</text>
+      <!-- Y label -->
+      <text x="15" y="130" fill="#64748b" font-size="12" font-family="DM Sans" text-anchor="middle" transform="rotate(-90,15,130)">Strength of learned pattern →</text>
+      <!-- Curve: learning strength vs frequency (logarithmic-ish) -->
+      <path d="M60,218 C120,210 180,185 260,155 C340,125 420,100 520,80 C600,65 660,58 720,54"
+            fill="none" stroke="#5046e5" stroke-width="3" stroke-linecap="round"/>
+      <!-- Glow -->
+      <path d="M60,218 C120,210 180,185 260,155 C340,125 420,100 520,80 C600,65 660,58 720,54"
+            fill="none" stroke="rgba(80,70,229,0.15)" stroke-width="10"/>
+      <!-- Milestone markers -->
+      <!-- 1x -->
+      <circle cx="80" cy="216" r="5" fill="#475569"/>
+      <line x1="80" y1="216" x2="80" y2="228" stroke="#3a3a5c" stroke-width="1"/>
+      <text x="80" y="240" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">×1</text>
+      <text x="80" y="252" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">Almost</text>
+      <text x="80" y="262" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">nothing</text>
+      <!-- 10x -->
+      <circle cx="180" cy="188" r="5" fill="#5046e5"/>
+      <line x1="180" y1="188" x2="180" y2="228" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="180" y="240" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">×10</text>
+      <text x="180" y="252" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">Weak</text>
+      <!-- 100x -->
+      <circle cx="330" cy="143" r="5" fill="#5046e5"/>
+      <line x1="330" y1="143" x2="330" y2="228" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+      <text x="330" y="240" fill="#64748b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">×100</text>
+      <text x="330" y="252" fill="#0f172a" font-size="9" font-family="DM Sans" text-anchor="middle">Getting</text>
+      <text x="330" y="262" fill="#0f172a" font-size="9" font-family="DM Sans" text-anchor="middle">there</text>
+      <!-- 1000x -->
+      <circle cx="490" cy="88" r="6" fill="#06ccd8"/>
+      <line x1="490" y1="88" x2="490" y2="228" stroke="#06ccd8" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+      <text x="490" y="240" fill="#06ccd8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">×1K</text>
+      <text x="490" y="252" fill="#06ccd8" font-size="9" font-family="DM Sans" text-anchor="middle">Strong</text>
+      <!-- 1M+ -->
+      <circle cx="680" cy="56" r="7" fill="#f97316"/>
+      <line x1="680" y1="56" x2="680" y2="228" stroke="#f97316" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+      <text x="680" y="240" fill="#f97316" font-size="10" font-family="JetBrains Mono" text-anchor="middle">×1M+</text>
+      <text x="680" y="252" fill="#f97316" font-size="9" font-family="DM Sans" text-anchor="middle">Mastery</text>
+      <!-- Example labels on curve -->
+      <rect x="190" y="155" width="110" height="28" rx="6" fill="rgba(80,70,229,0.1)" stroke="rgba(80,70,229,0.3)" stroke-width="1"/>
+      <text x="245" y="172" fill="#7c74f5" font-size="10" font-family="DM Sans" text-anchor="middle">Basic grammar rules</text>
+      <rect x="370" y="58" width="100" height="28" rx="6" fill="rgba(249,115,22,0.1)" stroke="rgba(249,115,22,0.3)" stroke-width="1"/>
+      <text x="420" y="75" fill="#f97316" font-size="10" font-family="DM Sans" text-anchor="middle">Fluent language</text>
+    </svg>
+  </div>
+
+  <div class="box box-warn">
+    <div class="box-label">⚠️ Your Intuition Might Be Wrong</div>
+    <p>You might think: "if I train on 'The sky is blue' 1000 times, the AI memorizes that sentence." <strong>Wrong.</strong> The AI doesn't memorize — it adjusts weights to capture the <em>pattern</em>: sky → blue-ish color. Repetition strengthens the weight connections that encode this relationship. Other sentences about sky colors reinforce the same weights from different angles. That's why training on diverse data beats repetitive data.</p>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">📦 Data Types</div>
+  <h2>What kinds of data can AI learn from?</h2>
+  <p>AI models can learn from almost any type of structured information. Here's what each type looks like and what models learn from it:</p>
+
+  <div class="cards">
+    <div class="card"><div class="card-icon">📝</div><h3>Text</h3><p>Books, websites, code, articles, conversations. Language models like Claude learn grammar, facts, reasoning, tone, and intent from text. <strong>Claude trained on ~trillions of text tokens.</strong></p><div style="margin-top:8px"><span class="tag">LLMs</span><span class="tag">NLP</span></div></div>
+    <div class="card"><div class="card-icon">🖼️</div><h3>Images</h3><p>Photos, drawings, medical scans, satellite imagery. Vision models learn to recognize objects, textures, faces, and spatial relationships.</p><div style="margin-top:8px"><span class="tag">CNN</span><span class="tag">vision</span></div></div>
+    <div class="card"><div class="card-icon">🎵</div><h3>Audio</h3><p>Speech, music, environmental sounds. Audio models learn pronunciation, rhythm, melody patterns, and speaker identity from waveforms.</p><div style="margin-top:8px"><span class="tag">Whisper</span><span class="tag">speech</span></div></div>
+    <div class="card"><div class="card-icon">📊</div><h3>Tabular</h3><p>Spreadsheets, databases, sensor readings. Traditional ML excels here — predicting prices, diagnosing diseases, detecting fraud.</p><div style="margin-top:8px"><span class="tag">XGBoost</span><span class="tag">sklearn</span></div></div>
+    <div class="card"><div class="card-icon">🎮</div><h3>Interactions</h3><p>Game moves, robot sensor data, user clicks. Reinforcement learning trains on sequences of actions and rewards over time.</p><div style="margin-top:8px"><span class="tag">RL</span><span class="tag">sequences</span></div></div>
+    <div class="card"><div class="card-icon">🔗</div><h3>Multi-modal</h3><p>Images + text together (like this image shows a cat). Modern models like GPT-4V, Claude 3 learn across modalities to connect concepts.</p><div style="margin-top:8px"><span class="tag">vision+language</span></div></div>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">📏 How Much Data?</div>
+  <h2>The scale of AI training data</h2>
+  <p>The amount of data needed grows dramatically with model size. Here's what real models used:</p>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-val">1.4T</div><div class="stat-label">Tokens in GPT-3 training data (~570GB of text)</div></div>
+    <div class="stat"><div class="stat-val">~5T</div><div class="stat-label">Tokens estimated for Claude's pretraining</div></div>
+    <div class="stat"><div class="stat-val">15T</div><div class="stat-label">Tokens in Llama 3 training corpus</div></div>
+    <div class="stat"><div class="stat-val">1 token</div><div class="stat-label">≈ 0.75 words, or 4 characters of English text</div></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Data Source</th><th>Type</th><th>Why it's useful</th><th>Approx. Share</th></tr></thead>
+      <tbody>
+        <tr><td>Common Crawl</td><td>Web pages</td><td>Huge diversity of topics, styles, languages</td><td>~60%</td></tr>
+        <tr><td>Books (BookCorpus, Gutenberg)</td><td>Long-form text</td><td>Coherent multi-paragraph reasoning, narrative</td><td>~15%</td></tr>
+        <tr><td>GitHub / code</td><td>Source code</td><td>Structured logic, algorithms, precise language</td><td>~10%</td></tr>
+        <tr><td>Wikipedia</td><td>Factual text</td><td>Clean, well-structured factual knowledge</td><td>~5%</td></tr>
+        <tr><td>Academic papers</td><td>Scientific text</td><td>Technical reasoning, citations, domain knowledge</td><td>~5%</td></tr>
+        <tr><td>Conversations / forums</td><td>Dialogue</td><td>Natural Q&A patterns, conversational tone</td><td>~5%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="box box-info">
+    <div class="box-label">💡 Quality Beats Quantity</div>
+    <p>More data isn't always better. A small, clean, diverse dataset often outperforms a massive noisy one. This is why data curation (filtering, deduplication, quality scoring) is one of the most important and underappreciated parts of AI training. Claude's training data went through extensive quality filtering.</p>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">🔄 Data Split</div>
+  <h2>Train / Validation / Test splits</h2>
+  <p>You never train on ALL your data. You split it into three parts with specific jobs:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">The 3-Way Data Split — Why Each Part Matters</div>
+    <svg viewBox="0 0 720 160" xmlns="http://www.w3.org/2000/svg">
+      <!-- Train bar: 70% -->
+      <rect x="20" y="40" width="504" height="60" rx="8" fill="rgba(80,70,229,0.15)" stroke="#5046e5" stroke-width="1.5"/>
+      <text x="272" y="65" fill="#7c74f5" font-size="14" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Training Data — 70%</text>
+      <text x="272" y="84" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="middle">Model sees this. Weights get updated from this data.</text>
+      <!-- Val bar: 15% -->
+      <rect x="530" y="40" width="80" height="60" rx="8" fill="rgba(6,204,216,0.1)" stroke="#06ccd8" stroke-width="1.5"/>
+      <text x="570" y="65" fill="#06ccd8" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Val</text>
+      <text x="570" y="80" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">15%</text>
+      <!-- Test bar: 15% -->
+      <rect x="620" y="40" width="80" height="60" rx="8" fill="rgba(249,115,22,0.1)" stroke="#f97316" stroke-width="1.5"/>
+      <text x="660" y="65" fill="#f97316" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Test</text>
+      <text x="660" y="80" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">15%</text>
+      <!-- Labels below -->
+      <text x="272" y="130" fill="#5046e5" font-size="11" font-family="DM Sans" text-anchor="middle">Used for: learning weights</text>
+      <text x="570" y="130" fill="#06ccd8" font-size="10" font-family="DM Sans" text-anchor="middle">Check overfitting</text>
+      <text x="660" y="130" fill="#f97316" font-size="10" font-family="DM Sans" text-anchor="middle">Final score</text>
+    </svg>
+  </div>
+
+  <div class="box box-baby">
+    <div class="box-label">👶 Exam Analogy</div>
+    <p><strong>Training data</strong> = the textbook you study from. <strong>Validation data</strong> = practice tests you take to check how well you're learning (and adjust your study strategy). <strong>Test data</strong> = the final exam you only take once. If you practiced on the final exam questions, your score wouldn't reflect real knowledge — this is called <em>data leakage</em> and it's a critical mistake.</p>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">⚠️ Key Problem</div>
+  <h2>Overfitting vs Underfitting</h2>
+  <p>Two things can go wrong during training. Understanding them is critical:</p>
+  <div class="compare">
+    <div class="compare-col">
+      <h4>😰 Overfitting — "Memorizing the textbook"</h4>
+      <ul>
+        <li>Model performs great on training data</li>
+        <li>Performs poorly on new, unseen data</li>
+        <li>It memorized answers instead of learning patterns</li>
+        <li>Fix: more data, dropout, regularization</li>
+        <li>Like a student who memorizes exact answers but can't apply concepts</li>
+      </ul>
+    </div>
+    <div class="compare-col">
+      <h4>😔 Underfitting — "Didn't study enough"</h4>
+      <ul>
+        <li>Model performs poorly on training AND test data</li>
+        <li>Hasn't learned even basic patterns</li>
+        <li>Model is too simple, or training was too short</li>
+        <li>Fix: bigger model, more training, better features</li>
+        <li>Like a student who barely glanced at the material</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box box-info"><div class="box-label">🎯 The Goal</div><p>You want the model to <strong>generalize</strong> — learn the underlying patterns well enough to apply them to brand new examples it has never seen. This is the entire goal of the training/validation/test split strategy.</p></div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">💻 Code</div>
+  <h2>Loading and preparing data in Python</h2>
+
+  <div class="annotated-block">
+    <div class="annotated-header">📊 Data Pipeline — <span class="hl">data_pipeline.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> torch
+<span class="k">from</span> torch.utils.data <span class="k">import</span> Dataset, DataLoader
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="c"># ── Step 1: Create a Dataset class ────</span>
+<span class="k">class</span> <span class="cl">TextDataset</span>(Dataset):
+    <span class="k">def</span> <span class="f">__init__</span>(<span class="self">self</span>, texts, labels, tokenizer):
+        <span class="self">self</span>.texts = texts
+        <span class="self">self</span>.labels = labels
+        <span class="self">self</span>.tokenizer = tokenizer
+
+    <span class="k">def</span> <span class="f">__len__</span>(<span class="self">self</span>):
+        <span class="k">return</span> <span class="f">len</span>(<span class="self">self</span>.texts)
+
+    <span class="k">def</span> <span class="f">__getitem__</span>(<span class="self">self</span>, idx):
+        text = <span class="self">self</span>.texts[idx]
+        label = <span class="self">self</span>.labels[idx]
+        tokens = <span class="self">self</span>.tokenizer.<span class="f">encode</span>(text)
+        <span class="k">return</span> {
+            <span class="s">'input_ids'</span>: torch.<span class="f">tensor</span>(tokens),
+            <span class="s">'label'</span>: torch.<span class="f">tensor</span>(label)
+        }
+
+<span class="c"># ── Step 2: Split the data ────────────</span>
+<span class="k">def</span> <span class="f">split_data</span>(data, train=<span class="n">0.7</span>, val=<span class="n">0.15</span>):
+    n = <span class="f">len</span>(data)
+    train_end = <span class="f">int</span>(n * train)
+    val_end = <span class="f">int</span>(n * (train + val))
+    <span class="k">return</span> data[:train_end], data[train_end:val_end], data[val_end:]
+
+<span class="c"># ── Step 3: Create DataLoaders ────────</span>
+train_dataset = <span class="cl">TextDataset</span>(train_texts, train_labels, tok)
+val_dataset   = <span class="cl">TextDataset</span>(val_texts,   val_labels,   tok)
+
+train_loader = <span class="cl">DataLoader</span>(
+    train_dataset,
+    batch_size=<span class="n">32</span>,
+    shuffle=<span class="b">True</span>,
+    num_workers=<span class="n">4</span>
+)
+val_loader = <span class="cl">DataLoader</span>(
+    val_dataset,
+    batch_size=<span class="n">64</span>,
+    shuffle=<span class="b">False</span>
+)
+
+<span class="c"># ── Step 4: Inspect a batch ───────────</span>
+batch = <span class="f">next</span>(<span class="f">iter</span>(train_loader))
+<span class="f">print</span>(<span class="s">f"Batch input shape: </span>{batch[<span class="s">'input_ids'</span>].shape}<span class="s">"</span>)
+<span class="c"># → torch.Size([32, 512])  # 32 samples, 512 tokens each</span>
+<span class="f">print</span>(<span class="s">f"Batch labels: </span>{batch[<span class="s">'label'</span>].shape}<span class="s">"</span>)
+<span class="c"># → torch.Size([32])       # 32 label values</span></div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">class TextDataset(Dataset)</div><p>PyTorch requires data in a <code>Dataset</code> object. You subclass it and implement <code>__len__</code> (total size) and <code>__getitem__</code> (get one sample by index). This abstraction works for ANY data type.</p></div>
+        <div class="anno-item"><div class="anno-line">def __getitem__(self, idx)</div><p>PyTorch calls this to get one sample. We tokenize the text here (convert words → numbers) and return a dictionary of tensors. This is called lazily — only when needed, saving memory.</p></div>
+        <div class="anno-item"><div class="anno-line">def split_data(data, train=0.7, val=0.15)</div><p>A simple 70/15/15 split. The test set (remaining 15%) is never touched until final evaluation. In practice, splits are often done once and saved to disk to ensure reproducibility.</p></div>
+        <div class="anno-item"><div class="anno-line">DataLoader(train_dataset, batch_size=32, shuffle=True)</div><p><code>DataLoader</code> batches samples together and handles shuffling. <strong>shuffle=True for training</strong> is critical — random order prevents the model from learning the order of data instead of the content. <code>num_workers=4</code> uses 4 CPU threads to load data in parallel while GPU trains.</p></div>
+        <div class="anno-item"><div class="anno-line">torch.Size([32, 512])</div><p>The batch has shape [32, 512]: 32 samples, each with 512 tokens. This is fed to the model in one GPU operation. Larger batches = more stable gradients but need more GPU memory.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 02</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Repetition = learning strength</h4><p>The more times a pattern appears in training data, the stronger the weight connections that encode it. Diverse data with the same patterns is even better.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>AI trains on trillions of tokens</h4><p>Claude-scale models process 1–15 trillion tokens. But quality filtering matters as much as quantity — garbage in, garbage out.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Always split your data</h4><p>70% train, 15% validation, 15% test. Never use test data during training. Validation tells you when to stop. Test gives you the final honest score.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><h4>Overfitting = memorizing, not learning</h4><p>If training accuracy is 99% but validation is 60%, the model memorized training examples. Add regularization, more data, or reduce model size.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="01-what-is-ai.html" class="fnav-btn"><span class="fn-label">← Chapter 01</span><span class="fn-title">What is AI?</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:13.3%"></div></div>
+  <a href="03-neural-networks.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Neural Networks</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>13 — Continuous Training | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 13 · Training</div>
+  <h1><span class="grad">Continuous &amp;</span><br><span class="grad">Progressive Training</span></h1>
+  <p class="subtitle">Training doesn't stop at pretraining. Fine-tuning, curriculum learning, LoRA, and continuous learning allow models to keep improving without losing what they already know.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 25 min</span>
+    <span class="hero-tag"><span>♾️</span> Fine-tuning</span>
+    <span class="hero-tag"><span>🧠</span> LoRA</span>
+    <span class="hero-tag"><span>⚠️</span> Catastrophic forgetting</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🗺️ Training Phases</div>
+  <h2>How models like Claude are trained in stages</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Think of training an AI like raising a student through school. <strong>Pretraining</strong> = elementary through university — broad education on everything (the entire internet). <strong>Fine-tuning</strong> = postgraduate specialization — focused training on your specific topic (e.g., "be a helpful AI assistant"). <strong>RLHF</strong> = internship with feedback — humans evaluate the student's work and it adjusts based on their ratings. Each stage builds on the last. You can't skip pretraining — the knowledge base must come first.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">The 3-Stage Training Pipeline for Modern LLMs</div>
+    <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Stage 1: Pretraining -->
+      <rect x="10" y="30" width="210" height="140" rx="12" fill="rgba(80,70,229,.08)" stroke="rgba(80,70,229,.3)" stroke-width="2"/>
+      <text x="115" y="58" fill="#7c74f5" font-size="13" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Stage 1</text>
+      <text x="115" y="76" fill="#0f172a" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Pretraining</text>
+      <text x="115" y="100" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Data: Trillions of web tokens</text>
+      <text x="115" y="116" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Task: Predict next token</text>
+      <text x="115" y="132" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Duration: Weeks–months</text>
+      <text x="115" y="148" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">GPUs: 1,000–10,000 H100s</text>
+      <text x="115" y="164" fill="#06ccd8" font-size="10" font-family="DM Sans" text-anchor="middle">Result: Base model</text>
+
+      <!-- Arrow -->
+      <path d="M222,100 L258,100" fill="none" stroke="#5046e5" stroke-width="2" marker-end="url(#ca)"/>
+      <text x="240" y="90" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">checkpoint</text>
+
+      <!-- Stage 2: SFT -->
+      <rect x="260" y="30" width="200" height="140" rx="12" fill="rgba(6,204,216,.07)" stroke="rgba(6,204,216,.3)" stroke-width="2"/>
+      <text x="360" y="58" fill="#06ccd8" font-size="13" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Stage 2</text>
+      <text x="360" y="76" fill="#0f172a" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Supervised Fine-Tuning</text>
+      <text x="360" y="100" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Data: 100K–1M labeled examples</text>
+      <text x="360" y="116" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Task: Follow instructions</text>
+      <text x="360" y="132" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Duration: Hours–days</text>
+      <text x="360" y="148" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">GPUs: 8–64 GPUs</text>
+      <text x="360" y="164" fill="#06ccd8" font-size="10" font-family="DM Sans" text-anchor="middle">Result: Chat model (SFT)</text>
+
+      <!-- Arrow -->
+      <path d="M462,100 L498,100" fill="none" stroke="#5046e5" stroke-width="2" marker-end="url(#ca)"/>
+      <text x="480" y="90" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">checkpoint</text>
+
+      <!-- Stage 3: RLHF -->
+      <rect x="500" y="30" width="210" height="140" rx="12" fill="rgba(249,115,22,.07)" stroke="rgba(249,115,22,.3)" stroke-width="2"/>
+      <text x="605" y="58" fill="#f97316" font-size="13" font-family="Space Grotesk" font-weight="800" text-anchor="middle">Stage 3</text>
+      <text x="605" y="76" fill="#0f172a" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">RLHF / Alignment</text>
+      <text x="605" y="100" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Data: Human preference pairs</text>
+      <text x="605" y="116" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Task: Be helpful &amp; safe</text>
+      <text x="605" y="132" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Duration: Days–weeks</text>
+      <text x="605" y="148" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Iterative reward training</text>
+      <text x="605" y="164" fill="#f97316" font-size="10" font-family="DM Sans" text-anchor="middle">Result: Aligned assistant</text>
+
+      <defs><marker id="ca" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5046e5"/></marker></defs>
+      <text x="360" y="205" fill="#475569" font-size="10" font-family="DM Sans" text-anchor="middle">Each stage loads the previous checkpoint and continues training — but with different data and objectives</text>
+    </svg>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">⚠️ Key Problem</div>
+  <h2>Catastrophic forgetting — the biggest challenge in continuous learning</h2>
+  <p>When you fine-tune a model on new data, it tends to <em>overwrite</em> what it learned during pretraining. This is called <strong>catastrophic forgetting</strong>:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Catastrophic Forgetting — Fine-tuning on medical data forgets general knowledge</div>
+    <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Before fine-tuning -->
+      <rect x="10" y="20" width="300" height="160" rx="10" fill="rgba(80,70,229,.06)" stroke="rgba(80,70,229,.2)" stroke-width="1.5"/>
+      <text x="160" y="44" fill="#7c74f5" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Before Fine-Tuning (Base Model)</text>
+      <rect x="25" y="56" width="260" height="16" rx="4" fill="rgba(80,70,229,.4)"/>
+      <text x="155" y="68" fill="white" font-size="10" font-family="DM Sans" text-anchor="middle">General language: 100%</text>
+      <rect x="25" y="80" width="200" height="16" rx="4" fill="rgba(6,204,216,.4)"/>
+      <text x="125" y="92" fill="white" font-size="10" font-family="DM Sans">Science knowledge: 78%</text>
+      <rect x="25" y="104" width="180" height="16" rx="4" fill="rgba(34,197,94,.4)"/>
+      <text x="115" y="116" fill="white" font-size="10" font-family="DM Sans">History facts: 72%</text>
+      <rect x="25" y="128" width="140" height="16" rx="4" fill="rgba(234,179,8,.4)"/>
+      <text x="95" y="140" fill="white" font-size="10" font-family="DM Sans">Code ability: 60%</text>
+      <rect x="25" y="152" width="60" height="16" rx="4" fill="rgba(249,115,22,.4)"/>
+      <text x="56" y="164" fill="white" font-size="10" font-family="DM Sans">Medical: 20%</text>
+
+      <!-- Arrow -->
+      <path d="M312,100 L400,100" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#fta)"/>
+      <text x="356" y="88" fill="#ef4444" font-size="9" font-family="DM Sans" text-anchor="middle">Fine-tune only on</text>
+      <text x="356" y="100" fill="#ef4444" font-size="9" font-family="DM Sans" text-anchor="middle">medical data</text>
+      <text x="356" y="112" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">(high LR, few epochs)</text>
+
+      <!-- After fine-tuning (catastrophic) -->
+      <rect x="402" y="20" width="308" height="160" rx="10" fill="rgba(239,68,68,.06)" stroke="rgba(239,68,68,.2)" stroke-width="1.5"/>
+      <text x="556" y="44" fill="#ef4444" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">After Bad Fine-Tuning (Catastrophic)</text>
+      <rect x="417" y="56" width="80" height="16" rx="4" fill="rgba(80,70,229,.2)"/>
+      <text x="458" y="68" fill="#0f172a" font-size="10" font-family="DM Sans">General: 31% ⬇️</text>
+      <rect x="417" y="80" width="60" height="16" rx="4" fill="rgba(6,204,216,.2)"/>
+      <text x="446" y="92" fill="#0f172a" font-size="10" font-family="DM Sans">Science: 22% ⬇️</text>
+      <rect x="417" y="104" width="50" height="16" rx="4" fill="rgba(34,197,94,.2)"/>
+      <text x="442" y="116" fill="#0f172a" font-size="10" font-family="DM Sans">History: 18% ⬇️</text>
+      <rect x="417" y="128" width="40" height="16" rx="4" fill="rgba(234,179,8,.2)"/>
+      <text x="436" y="140" fill="#0f172a" font-size="10" font-family="DM Sans">Code: 14% ⬇️</text>
+      <rect x="417" y="152" width="260" height="16" rx="4" fill="rgba(249,115,22,.7)"/>
+      <text x="547" y="164" fill="white" font-size="10" font-family="DM Sans">Medical: 95% ✓ (but lost everything else!)</text>
+
+      <defs><marker id="fta" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#ef4444"/></marker></defs>
+    </svg>
+  </div>
+
+  <div class="box box-warn">
+    <div class="box-label">⚠️ Why this happens</div>
+    <p>Neural network weights are shared — the same weights that encode "Paris is the capital of France" also help with grammar, reasoning, and everything else. When you update them aggressively on medical data, the medical gradient signal overwrites the gradient signal from the original training. The model forgets because <strong>it has no mechanism to protect old knowledge</strong> — all weights are equally updatable.</p>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">🛡️ Solutions</div>
+  <h2>How to fine-tune without forgetting</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#22c55e,#06ccd8)">1</div>
+      <div class="step-body">
+        <h4>Low Learning Rate</h4>
+        <p>The simplest fix: use a very small learning rate (1e-5 to 5e-6 instead of 3e-4). Small updates mean old knowledge is gently nudged, not overwritten. Works well when fine-tuning dataset is small relative to pretraining.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--signal-l);background:var(--code-bg);padding:8px 12px;border-radius:6px;margin-top:8px;">optimizer = AdamW(model.parameters(), lr=<span style="color:#f97316">2e-5</span>)  # 15× smaller than pretraining</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#5046e5,#7c74f5)">2</div>
+      <div class="step-body">
+        <h4>Mixed Data Training</h4>
+        <p>Mix new fine-tuning data with a sample of the original pretraining data. The model sees both new and old patterns, so it can't fully overwrite old knowledge.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--signal-l);background:var(--code-bg);padding:8px 12px;border-radius:6px;margin-top:8px;">train_data = 90% medical_data + 10% general_data  # keeps balance</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#f97316,#fb923c)">3</div>
+      <div class="step-body">
+        <h4>LoRA — Low-Rank Adaptation ⭐</h4>
+        <p>The most popular approach. Instead of updating all weights, add small "adapter" matrices that absorb the fine-tuning signal. Original weights stay frozen. Only 0.1–1% of parameters are trained. Same quality, tiny memory footprint, no catastrophic forgetting.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num" style="background:linear-gradient(135deg,#a78bfa,#5046e5)">4</div>
+      <div class="step-body">
+        <h4>Curriculum Learning</h4>
+        <p>Start with easy examples, gradually introduce harder ones. Mimics human education. Prevents the model from getting confused early and developing bad habits that are hard to unlearn.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">⭐ LoRA Deep Dive</div>
+  <h2>LoRA — the modern fine-tuning standard</h2>
+  <p>LoRA (Low-Rank Adaptation) is the technique used for most practical LLM fine-tuning today, including many models built on Claude. Here's how it works:</p>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">LoRA — Freeze original weights, train small adapter matrices</div>
+    <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Original weight W -->
+      <rect x="10" y="40" width="200" height="160" rx="10" fill="rgba(80,70,229,.06)" stroke="rgba(80,70,229,.25)" stroke-width="1.5"/>
+      <text x="110" y="65" fill="#475569" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">W (original weights)</text>
+      <text x="110" y="90" fill="#64748b" font-size="11" font-family="JetBrains Mono" text-anchor="middle">[d × d] matrix</text>
+      <text x="110" y="110" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">e.g. [4096 × 4096]</text>
+      <text x="110" y="130" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">= 16.7M parameters</text>
+      <rect x="30" y="145" width="160" height="24" rx="4" fill="rgba(239,68,68,.15)" stroke="rgba(239,68,68,.4)" stroke-width="1"/>
+      <text x="110" y="161" fill="#ef4444" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">🔒 FROZEN — not trained</text>
+
+      <!-- Plus sign -->
+      <text x="220" y="115" fill="#0f172a" font-size="24" font-family="JetBrains Mono" text-anchor="middle">+</text>
+
+      <!-- LoRA A and B -->
+      <rect x="240" y="40" width="160" height="160" rx="10" fill="rgba(34,197,94,.07)" stroke="rgba(34,197,94,.3)" stroke-width="1.5"/>
+      <text x="320" y="65" fill="#22c55e" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">LoRA Adapters</text>
+      <!-- A matrix -->
+      <rect x="255" y="75" width="60" height="40" rx="6" fill="rgba(34,197,94,.2)" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="285" y="98" fill="#22c55e" font-size="11" font-family="JetBrains Mono" text-anchor="middle">B</text>
+      <text x="285" y="108" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">[d × r]</text>
+      <text x="320" y="103" fill="#64748b" font-size="12" font-family="JetBrains Mono" text-anchor="middle">×</text>
+      <!-- B matrix -->
+      <rect x="330" y="75" width="60" height="40" rx="6" fill="rgba(34,197,94,.2)" stroke="#22c55e" stroke-width="1.5"/>
+      <text x="360" y="98" fill="#22c55e" font-size="11" font-family="JetBrains Mono" text-anchor="middle">A</text>
+      <text x="360" y="108" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">[r × d]</text>
+      <!-- Rank -->
+      <text x="320" y="130" fill="#0f172a" font-size="10" font-family="DM Sans" text-anchor="middle">r = rank (4, 8, 16, 32)</text>
+      <text x="320" y="146" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">r=16: 2×(4096×16)=131K params</text>
+      <text x="320" y="162" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">vs 16.7M original = 0.8% params!</text>
+      <rect x="255" y="172" width="140" height="20" rx="4" fill="rgba(34,197,94,.2)" stroke="rgba(34,197,94,.4)" stroke-width="1"/>
+      <text x="325" y="186" fill="#22c55e" font-size="11" font-family="Space Grotesk" font-weight="700" text-anchor="middle">✓ TRAINED — updated</text>
+
+      <!-- Equals -->
+      <text x="415" y="115" fill="#0f172a" font-size="24" font-family="JetBrains Mono" text-anchor="middle">=</text>
+
+      <!-- Combined output -->
+      <rect x="440" y="40" width="270" height="160" rx="10" fill="rgba(6,204,216,.07)" stroke="rgba(6,204,216,.3)" stroke-width="1.5"/>
+      <text x="575" y="65" fill="#06ccd8" font-size="12" font-family="Space Grotesk" font-weight="700" text-anchor="middle">Effective Weight</text>
+      <text x="575" y="90" fill="#0f172a" font-size="13" font-family="JetBrains Mono" text-anchor="middle">W' = W + B·A</text>
+      <text x="575" y="115" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">Original knowledge preserved (W frozen)</text>
+      <text x="575" y="132" fill="#64748b" font-size="10" font-family="DM Sans" text-anchor="middle">New knowledge in low-rank adapters (B·A)</text>
+      <text x="575" y="152" fill="#06ccd8" font-size="10" font-family="DM Sans" text-anchor="middle">Fine-tuning params: ~0.1–1% of W</text>
+      <text x="575" y="168" fill="#22c55e" font-size="10" font-family="DM Sans" text-anchor="middle">No catastrophic forgetting ✓</text>
+    </svg>
+  </div>
+
+  <div class="annotated-block">
+    <div class="annotated-header">⭐ LoRA Fine-tuning with PEFT — <span class="hl">lora_finetune.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="c"># pip install transformers peft</span>
+<span class="k">from</span> transformers <span class="k">import</span> AutoModelForCausalLM
+<span class="k">from</span> peft <span class="k">import</span> get_peft_model, <span class="cl">LoraConfig</span>, TaskType
+<span class="k">import</span> torch
+
+<span class="c"># ── Load base model ───────────────────</span>
+model = <span class="cl">AutoModelForCausalLM</span>.<span class="f">from_pretrained</span>(
+    <span class="s">"meta-llama/Llama-3-8B"</span>,
+    torch_dtype=torch.bfloat16,
+    device_map=<span class="s">"auto"</span>
+)
+
+<span class="c"># ── Configure LoRA adapters ───────────</span>
+lora_config = <span class="cl">LoraConfig</span>(
+    task_type=TaskType.CAUSAL_LM,
+    r=<span class="n">16</span>,              <span class="c"># rank — higher = more capacity</span>
+    lora_alpha=<span class="n">32</span>,     <span class="c"># scaling: alpha/r = 2.0</span>
+    target_modules=[   <span class="c"># which weight matrices to adapt</span>
+        <span class="s">"q_proj"</span>,      <span class="c"># attention Query</span>
+        <span class="s">"k_proj"</span>,      <span class="c"># attention Key</span>
+        <span class="s">"v_proj"</span>,      <span class="c"># attention Value</span>
+        <span class="s">"o_proj"</span>,      <span class="c"># attention output</span>
+    ],
+    lora_dropout=<span class="n">0.05</span>,
+    bias=<span class="s">"none"</span>
+)
+
+<span class="c"># ── Apply LoRA to model ───────────────</span>
+model = <span class="f">get_peft_model</span>(model, lora_config)
+model.<span class="f">print_trainable_parameters</span>()
+<span class="c"># → trainable params: 6,815,744 || all: 8,037,224,448</span>
+<span class="c"># → trainable%: 0.0848% ← only 0.08%!</span>
+
+<span class="c"># ── Training is identical to normal ──</span>
+optimizer = torch.optim.<span class="cl">AdamW</span>(
+    model.<span class="f">parameters</span>(),
+    lr=<span class="n">2e-4</span>  <span class="c"># can be higher for LoRA</span>
+)
+<span class="c"># ... training loop from Ch11 ...</span>
+
+<span class="c"># ── Save only the LoRA weights ────────</span>
+model.<span class="f">save_pretrained</span>(<span class="s">"lora_adapters/"</span>)
+<span class="c"># → saves only ~26 MB instead of 16 GB!</span>
+
+<span class="c"># ── Merge for deployment (optional) ──</span>
+merged = model.<span class="f">merge_and_unload</span>()
+<span class="c"># Adds B·A into W permanently</span>
+<span class="c"># No runtime overhead at inference</span></div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">r=16, lora_alpha=32</div><p>Rank <code>r</code> controls the size of adapter matrices. r=16 means B=[d×16] and A=[16×d]. alpha/r is a scaling factor — alpha=32, r=16 → scale=2.0 (scales the LoRA update). Higher r = more capacity but more params. Common values: r ∈ {4, 8, 16, 32, 64}.</p></div>
+        <div class="anno-item"><div class="anno-line">target_modules=["q_proj","k_proj","v_proj","o_proj"]</div><p>Which layers to insert LoRA adapters into. Typically the attention projection matrices. You can also add FFN layers for more capacity. More targets = more parameters but better quality. Start with just Q and V, then expand.</p></div>
+        <div class="anno-item"><div class="anno-line">trainable%: 0.0848%</div><p>Only 6.8M of 8B parameters are trained. This means: training uses far less GPU memory (no optimizer state for frozen params), training is much faster, and you can fine-tune an 8B model on a single consumer GPU (24 GB VRAM) instead of requiring 8×80GB A100s.</p></div>
+        <div class="anno-item"><div class="anno-line">model.save_pretrained("lora_adapters/")</div><p>Saves only the LoRA adapter weights — ~26 MB for an 8B model. The original model (16 GB) stays unchanged. To share a fine-tuned model, you only distribute the 26 MB adapter file. Users load the base model + your adapters.</p></div>
+        <div class="anno-item"><div class="anno-line">model.merge_and_unload()</div><p>Computes W' = W + B·A and stores the result as the model weights. No more adapter overhead. Produces a normal model file at full size (~16 GB) that can be deployed on any standard inference stack without PEFT.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">📊 Comparison</div>
+  <h2>Fine-tuning approaches compared</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Method</th><th>Params Updated</th><th>Memory (7B)</th><th>Risk of Forgetting</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td>Full Fine-Tuning</td><td>100%</td><td>~80 GB</td><td>High</td><td>Fundamental behavior changes, have huge data</td></tr>
+        <tr><td>Last N Layers</td><td>20–30%</td><td>~40 GB</td><td>Medium</td><td>Domain adaptation with moderate data</td></tr>
+        <tr><td>LoRA (r=16)</td><td>0.08%</td><td>~18 GB</td><td>Very Low</td><td>Task-specific fine-tuning, consumer hardware</td></tr>
+        <tr><td>QLoRA (4-bit)</td><td>0.08%</td><td>~6 GB</td><td>Very Low</td><td>Fine-tuning 7B on a single 8 GB consumer GPU</td></tr>
+        <tr><td>Prompt Tuning</td><td>0.001%</td><td>&lt;16 GB</td><td>None</td><td>Task-specific prefixes, minimal overhead</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 13</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Modern LLMs train in 3 stages</h4><p>Pretraining (broad knowledge) → Supervised Fine-Tuning (instruction following) → RLHF (alignment with human values). Each stage loads the previous checkpoint and continues from there.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Catastrophic forgetting is the main risk</h4><p>Aggressive fine-tuning overwrites existing knowledge. Solutions: low learning rate, mixed data, LoRA adapters (best practice), or curriculum learning (gradual introduction of new material).</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>LoRA is the modern standard for fine-tuning</h4><p>Freeze original weights, train tiny B·A adapter matrices (0.1% of params). No forgetting. 16 GB model fine-tuned on 6 GB GPU. Share only 26 MB adapter files instead of full model weights.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="12-checkpoints.html" class="fnav-btn"><span class="fn-label">← Chapter 12</span><span class="fn-title">Checkpoints</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:86.6%"></div></div>
+  <a href="14-inference.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Inference &amp; Generation</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+</body>
+</html>

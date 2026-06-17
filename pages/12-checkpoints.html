@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12 — Checkpoints | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<style>
+.checkpoint-timeline{position:relative;padding:30px 0;margin:20px 0;}
+.ct-track{position:absolute;top:2%;left:0;right:0;height:3px;background:var(--wire);transform:translateY(-50%);}
+.ct-fill{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,var(--signal),var(--pulse));width:0;transition:width 1.5s ease;}
+.ct-points{display:flex;justify-content:space-between;position:relative;z-index:1;}
+.ct-point{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.ct-dot{width:20px;height:20px;border-radius:50%;border:3px solid var(--void);flex-shrink:0;}
+.ct-dot.saved{background:var(--ok);box-shadow:0 0 10px rgba(34,197,94,.5);}
+.ct-dot.crashed{background:var(--danger);box-shadow:0 0 10px rgba(239,68,68,.5);}
+.ct-dot.training{background:var(--signal);animation:pulse-glow 1.5s infinite;}
+.ct-dot.future{background:var(--wire);}
+.ct-label{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text-dim);text-align:center;}
+.ct-step{font-size:9px;color:var(--signal);font-family:'JetBrains Mono',monospace;}
+.ckpt-file{background:var(--code-bg);border:1px solid var(--wire);border-radius:10px;padding:16px 20px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:12px;color : var(--border);}
+.ckpt-file .key{color:var(--signal-l);}
+.ckpt-file .val{color:var(--sec-dim);}
+.ckpt-file .size{color:var(--spark);font-size:11px;float:right;}
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 12 · Training</div>
+  <h1><span class="grad">Checkpoints</span><br><span class="grad">&amp; Model Saving</span></h1>
+  <p class="subtitle">Training a large model takes weeks on hundreds of GPUs. A power failure at hour 167 should not mean losing everything. Checkpoints are save points — the safety net of AI training.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 20 min</span>
+    <span class="hero-tag"><span>💾</span> state_dict</span>
+    <span class="hero-tag"><span>♻️</span> Resume training</span>
+    <span class="hero-tag"><span>📦</span> What gets saved</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 The Concept</div>
+  <h2>Save points — just like a video game</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>You're 40 hours into a massive RPG. You reach a boss. Before fighting, you save the game. You lose the fight. You reload the save. <strong>This is exactly what checkpoints do for AI training.</strong> Every N training steps, you save the complete state of the model — all its weights, the optimizer's memory, the step count, the loss history. If the training server crashes, you don't start over. You reload the last checkpoint and continue from there. For models that train for weeks, this isn't optional — it's survival.</p>
+  </div>
+
+  <!-- Checkpoint timeline visualization -->
+  <div class="diagram-wrap">
+    <div class="diagram-title">Training Timeline with Checkpoints — Crash Recovery</div>
+    <div class="checkpoint-timeline" id="ckpt-timeline">
+      <div class="ct-track"><div class="ct-fill" id="ct-fill"></div></div>
+      <div class="ct-points">
+        <div class="ct-point"><div class="ct-dot saved"></div><div class="ct-step">Step 0</div><div class="ct-label">Start</div></div>
+        <div class="ct-point"><div class="ct-dot saved"></div><div class="ct-step">Step 1,000</div><div class="ct-label">💾 Checkpoint</div></div>
+        <div class="ct-point"><div class="ct-dot saved"></div><div class="ct-step">Step 2,000</div><div class="ct-label">💾 Checkpoint</div></div>
+        <div class="ct-point"><div class="ct-dot saved"></div><div class="ct-step">Step 3,000</div><div class="ct-label">💾 Checkpoint</div></div>
+        <div class="ct-point"><div class="ct-dot crashed"></div><div class="ct-step">Step 3,400</div><div class="ct-label">💥 CRASH!</div></div>
+        <div class="ct-point"><div class="ct-dot training"></div><div class="ct-step">Step 3,000</div><div class="ct-label">⟲ Reload &amp; Resume</div></div>
+        <div class="ct-point"><div class="ct-dot future"></div><div class="ct-step">Step 4,000+</div><div class="ct-label">Continue →</div></div>
+      </div>
+    </div>
+    <p style="text-align:center;font-size:12px;color:var(--text-dim);margin-top:8px;">Without checkpoints: lose 3,400 steps of training. With checkpoints: lose only 400 steps. At H100 GPU costs (~$3/hr each), 400 steps saved can mean thousands of dollars.</p>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">📦 What Gets Saved</div>
+  <h2>Inside a checkpoint file</h2>
+  <p>A checkpoint is a dictionary saved to disk (usually as a <code>.pt</code> or <code>.ckpt</code> file). It must contain everything needed to reproduce the <em>exact</em> training state:</p>
+
+  <div class="ckpt-file">
+    <div>checkpoint = {</div>
+    <div style="margin-left:20px">
+      <div><span class="key">'step'</span>: <span class="val">3000,</span> <span class="size">tiny</span></div>
+      <div><span class="key">'model_state_dict'</span>: model.state_dict(), <span class="size">~1.4 GB (GPT-2 small)</span></div>
+      <div><span class="key">'optimizer_state_dict'</span>: optimizer.state_dict(), <span class="size">~2.8 GB (AdamW 2× model)</span></div>
+      <div><span class="key">'scheduler_state_dict'</span>: scheduler.state_dict(), <span class="size">tiny</span></div>
+      <div><span class="key">'loss'</span>: <span class="val">1.8734,</span> <span class="size">tiny</span></div>
+      <div><span class="key">'val_loss'</span>: <span class="val">1.9201,</span> <span class="size">tiny</span></div>
+      <div><span class="key">'rng_state'</span>: torch.get_rng_state(), <span class="size">tiny (reproducibility)</span></div>
+      <div><span class="key">'config'</span>: vars(cfg), <span class="size">tiny</span></div>
+      <div><span class="key">'epoch'</span>: <span class="val">2,</span> <span class="size">tiny</span></div>
+    </div>
+    <div>}</div>
+  </div>
+
+  <div class="box box-warn">
+    <div class="box-label">⚠️ The optimizer state is HUGE</div>
+    <p>AdamW stores TWO extra copies of the model weights internally (the first and second moment estimates — m and v). So for a 7B parameter model (14 GB in fp16), the optimizer state is another ~28 GB. A full checkpoint of a 7B model = ~42 GB. This is why checkpoint storage cost is significant at scale. Solutions: save optimizer state less frequently, use ZeRO optimizer (split state across GPUs), or use Lion optimizer (smaller state).</p>
+  </div>
+
+  <div class="box box-info">
+    <div class="box-label">💡 model.state_dict() — What it contains</div>
+    <p>Every learnable parameter in the model, organized as an <code>OrderedDict</code> of <code>{parameter_name: tensor}</code>. For a transformer: all embedding matrices, all Q/K/V weight matrices, all FFN weight matrices, all LayerNorm scales/biases. Each tensor stores the current trained values. This is the model's "brain" — its accumulated knowledge.</p>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">💻 Code</div>
+  <h2>Complete checkpoint save &amp; load system</h2>
+
+  <div class="annotated-block">
+    <div class="annotated-header">💾 Production Checkpoint System — <span class="hl">checkpoint.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> torch, os, json
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="c"># ── SAVE checkpoint ───────────────────</span>
+<span class="k">def</span> <span class="f">save_checkpoint</span>(model, optimizer, scheduler,
+                     step, loss, val_loss, cfg,
+                     save_dir=<span class="s">"checkpoints"</span>):
+    Path(save_dir).<span class="f">mkdir</span>(exist_ok=<span class="b">True</span>)
+
+    ckpt = {
+        <span class="s">'step'</span>:                step,
+        <span class="s">'loss'</span>:                loss,
+        <span class="s">'val_loss'</span>:            val_loss,
+        <span class="s">'config'</span>:              <span class="f">vars</span>(cfg),
+        <span class="s">'model_state_dict'</span>:    model.<span class="f">state_dict</span>(),
+        <span class="s">'optimizer_state_dict'</span>:optimizer.<span class="f">state_dict</span>(),
+        <span class="s">'scheduler_state_dict'</span>:scheduler.<span class="f">state_dict</span>(),
+        <span class="s">'rng_state'</span>:           torch.<span class="f">get_rng_state</span>(),
+    }
+
+    <span class="c"># Save as step-specific file</span>
+    path = <span class="s">f"</span>{save_dir}<span class="s">/ckpt_step</span>{step:07d}<span class="s">.pt"</span>
+    torch.<span class="f">save</span>(ckpt, path)
+
+    <span class="c"># Always keep a "latest" symlink</span>
+    latest = <span class="s">f"</span>{save_dir}<span class="s">/latest.pt"</span>
+    <span class="k">if</span> os.path.<span class="f">exists</span>(latest): os.<span class="f">remove</span>(latest)
+    os.<span class="f">symlink</span>(os.path.<span class="f">abspath</span>(path), latest)
+
+    <span class="f">print</span>(<span class="s">f"✓ Saved checkpoint: step=</span>{step}<span class="s"> loss=</span>{val_loss:<span class="n">.4f</span>}<span class="s">"</span>)
+    <span class="k">return</span> path
+
+<span class="c"># ── LOAD checkpoint ───────────────────</span>
+<span class="k">def</span> <span class="f">load_checkpoint</span>(path, model, optimizer=<span class="b">None</span>,
+                     scheduler=<span class="b">None</span>, device=<span class="s">'cuda'</span>):
+    <span class="f">print</span>(<span class="s">f"Loading checkpoint: </span>{path}<span class="s">"</span>)
+    ckpt = torch.<span class="f">load</span>(path, map_location=device)
+
+    <span class="c"># Restore model weights</span>
+    model.<span class="f">load_state_dict</span>(ckpt[<span class="s">'model_state_dict'</span>])
+
+    <span class="c"># Restore optimizer (if resuming training)</span>
+    <span class="k">if</span> optimizer <span class="k">is not</span> <span class="b">None</span>:
+        optimizer.<span class="f">load_state_dict</span>(ckpt[<span class="s">'optimizer_state_dict'</span>])
+
+    <span class="c"># Restore LR schedule</span>
+    <span class="k">if</span> scheduler <span class="k">is not</span> <span class="b">None</span>:
+        scheduler.<span class="f">load_state_dict</span>(ckpt[<span class="s">'scheduler_state_dict'</span>])
+
+    <span class="c"># Restore random state (exact reproducibility)</span>
+    torch.<span class="f">set_rng_state</span>(ckpt[<span class="s">'rng_state'</span>])
+
+    <span class="f">print</span>(<span class="s">f"✓ Resumed from step </span>{ckpt[<span class="s">'step'</span>]}<span class="s">, val_loss=</span>{ckpt[<span class="s">'val_loss'</span>]:<span class="n">.4f</span>}<span class="s">"</span>)
+    <span class="k">return</span> ckpt[<span class="s">'step'</span>]
+
+<span class="c"># ── RESUME training from checkpoint ──</span>
+<span class="k">def</span> <span class="f">resume_or_start</span>(model, optimizer, scheduler, cfg):
+    latest = <span class="s">f"checkpoints/latest.pt"</span>
+    <span class="k">if</span> os.path.<span class="f">exists</span>(latest):
+        start_step = <span class="f">load_checkpoint</span>(
+            latest, model, optimizer, scheduler, cfg.device
+        )
+        <span class="f">print</span>(<span class="s">f"Resuming from step </span>{start_step}<span class="s">"</span>)
+    <span class="k">else</span>:
+        start_step = <span class="n">0</span>
+        <span class="f">print</span>(<span class="s">"Starting fresh training"</span>)
+    <span class="k">return</span> start_step
+
+<span class="c"># ── In training loop ─────────────────</span>
+start_step = <span class="f">resume_or_start</span>(model, optimizer, scheduler, cfg)
+
+<span class="k">for</span> step <span class="k">in</span> <span class="f">range</span>(start_step, cfg.total_steps):
+    <span class="c"># ... training code ...</span>
+    <span class="k">if</span> step % cfg.save_every == <span class="n">0</span>:
+        <span class="f">save_checkpoint</span>(model, optimizer, scheduler,
+                         step, loss, val_loss, cfg)</div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">model.state_dict()</div><p>Returns an <code>OrderedDict</code> of all parameter tensors. Keys are parameter names like <code>'transformer.h.0.attn.Wq.weight'</code>. Values are the actual weight tensors. This is the complete "brain" of the model at this moment in training.</p></div>
+        <div class="anno-item"><div class="anno-line">optimizer.state_dict()</div><p>AdamW stores two momentum tensors per parameter (m and v). Without saving these, the optimizer "forgets" its momentum when you resume — training becomes less stable for the first few hundred steps after resume. Always save and restore this.</p></div>
+        <div class="anno-item"><div class="anno-line">torch.get_rng_state()</div><p>Saves the state of Python's random number generator. This ensures that if you resume training, the exact same random operations (dropout masks, data shuffling seed) would occur. Critical for byte-identical reproducibility in research.</p></div>
+        <div class="anno-item"><div class="anno-line">f"ckpt_step{step:07d}.pt"</div><p>Zero-padded step number in filename. Makes files sort correctly by step number in directory listings. At step 3000: <code>ckpt_step0003000.pt</code>. Also keep a <code>latest.pt</code> symlink so resume code always knows which is newest.</p></div>
+        <div class="anno-item"><div class="anno-line">map_location=device</div><p>Critical when loading checkpoints across different hardware. If you saved on 8 GPUs and load on a single GPU, <code>map_location='cuda:0'</code> moves all tensors to GPU 0. Without this, you'll get device mismatch errors.</p></div>
+        <div class="anno-item"><div class="anno-line">resume_or_start()</div><p>A clean pattern: check if a checkpoint exists. If yes, load it and return the step to continue from. If no, return 0. The training loop then starts from <code>start_step</code> instead of always 0. This makes restarting training completely seamless.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">🗂️ Best Practices</div>
+  <h2>Checkpoint strategy at scale</h2>
+  <div class="cards">
+    <div class="card"><div class="card-icon">⏱️</div><h3>Save Frequently</h3><p>Every 500–1000 steps during early training, every 1000–5000 during stable training. Balance storage cost vs. max loss from a crash. 30 minutes of GPU time is the typical max acceptable loss.</p></div>
+    <div class="card"><div class="card-icon">🗑️</div><h3>Rotate Old Checkpoints</h3><p>Keep only the last N checkpoints plus key milestones. A 70B model checkpoint is ~140 GB — keeping 100 would use 14 TB. Typical: keep last 5 + every 10th + best validation loss.</p></div>
+    <div class="card"><div class="card-icon">✅</div><h3>Verify After Saving</h3><p>Load the checkpoint immediately after saving and verify loss matches. Disk corruption mid-save happens. Only delete old checkpoint after verifying the new one is readable.</p></div>
+    <div class="card"><div class="card-icon">☁️</div><h3>Cloud Backup</h3><p>Immediately copy checkpoints to cloud storage (S3, GCS). Local disk failures happen. At $3/hr per H100 × 100 GPUs × 72 hours = $21,600 of compute — worth backing up.</p></div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Checkpoint Size vs. Model Size</div>
+    <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+      <line x1="60" y1="20" x2="60" y2="170" stroke="#e2e8f0" stroke-width="1.5"/>
+      <line x1="60" y1="170" x2="700" y2="170" stroke="#e2e8f0" stroke-width="1.5"/>
+      <text x="380" y="195" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="middle">Model Size →</text>
+      <text x="15" y="100" fill="#64748b" font-size="11" font-family="DM Sans" text-anchor="middle" transform="rotate(-90,15,100)">Checkpoint Size (GB)</text>
+      <!-- Bars -->
+      <g>
+        <!-- GPT-2 Small 117M -->
+        <rect x="80" y="155" width="70" height="15" rx="3" fill="#5046e5"/>
+        <text x="115" y="151" fill="#5046e5" font-size="10" font-family="JetBrains Mono" text-anchor="middle">~0.5 GB</text>
+        <text x="115" y="185" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">GPT-2 117M</text>
+        <!-- GPT-2 Large 774M -->
+        <rect x="190" y="143" width="70" height="27" rx="3" fill="#5046e5"/>
+        <text x="225" y="139" fill="#5046e5" font-size="10" font-family="JetBrains Mono" text-anchor="middle">~3 GB</text>
+        <text x="225" y="185" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">GPT-2 774M</text>
+        <!-- Llama 7B -->
+        <rect x="300" y="110" width="70" height="60" rx="3" fill="#7c74f5"/>
+        <text x="335" y="106" fill="#7c74f5" font-size="10" font-family="JetBrains Mono" text-anchor="middle">~42 GB</text>
+        <text x="335" y="185" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">Llama 7B</text>
+        <!-- Llama 70B -->
+        <rect x="410" y="60" width="70" height="110" rx="3" fill="#06ccd8"/>
+        <text x="445" y="56" fill="#06ccd8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">~420 GB</text>
+        <text x="445" y="185" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">Llama 70B</text>
+        <!-- GPT-3 175B -->
+        <rect x="520" y="30" width="70" height="140" rx="3" fill="#f97316"/>
+        <text x="555" y="26" fill="#f97316" font-size="10" font-family="JetBrains Mono" text-anchor="middle">~1 TB</text>
+        <text x="555" y="185" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">GPT-3 175B</text>
+        <!-- Claude estimate -->
+        <rect x="630" y="20" width="60" height="150" rx="3" fill="rgba(249,115,22,.4)" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="660" y="16" fill="#f97316" font-size="10" font-family="JetBrains Mono" text-anchor="middle">~6 TB?</text>
+        <text x="660" y="185" fill="#64748b" font-size="9" font-family="DM Sans" text-anchor="middle">Claude (est.)</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">🔍 Advanced</div>
+  <h2>Inference-only vs. training checkpoints</h2>
+  <div class="compare">
+    <div class="compare-col">
+      <h4>Training Checkpoint (full)</h4>
+      <ul>
+        <li>Model weights (fp32 or bf16)</li>
+        <li>Optimizer state (Adam m &amp; v — 2× weights)</li>
+        <li>LR scheduler state</li>
+        <li>Random number generator state</li>
+        <li>Step count, loss history</li>
+        <li><strong>Size: ~3× model weights</strong></li>
+        <li>Purpose: resume training exactly</li>
+      </ul>
+    </div>
+    <div class="compare-col">
+      <h4>Inference Checkpoint (model-only)</h4>
+      <ul>
+        <li>Model weights only (often int8/int4 quantized)</li>
+        <li>No optimizer state needed</li>
+        <li>No scheduler, no RNG</li>
+        <li>Config file to reconstruct architecture</li>
+        <li>Optional: tokenizer files</li>
+        <li><strong>Size: 0.5–1× model weights</strong></li>
+        <li>Purpose: deploy for inference</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box box-info"><div class="box-label">💡 Quantization for deployment</div><p>Training uses fp32 (4 bytes) or bf16 (2 bytes) for numerical precision. For deployment, weights can be quantized to int8 (1 byte) or int4 (0.5 bytes) with minimal quality loss. A 7B model: 14 GB in fp16 → 7 GB in int8 → 3.5 GB in int4. This is why you can run Llama 7B on a consumer GPU with 8 GB VRAM using tools like llama.cpp or bitsandbytes.</p></div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 12</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Checkpoints save complete training state</h4><p>Model weights + optimizer state + scheduler + RNG state. Save every N steps. Resume from latest on crash. Never lose more than N steps of work.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>AdamW optimizer state is 2× the model size</h4><p>Full training checkpoint = ~3× model weights. Rotate old checkpoints. Back up to cloud storage immediately. Keep best validation loss checkpoint separately.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Inference checkpoints are smaller</h4><p>Strip optimizer state for deployment. Quantize weights (fp16 → int8 → int4) for smaller size and faster inference. Model quality degradation from int4 is usually minimal for generation tasks.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="11-training-loop.html" class="fnav-btn"><span class="fn-label">← Chapter 11</span><span class="fn-title">Training Loop</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+  <a href="13-continuous-training.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Continuous Training</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+setTimeout(()=>{
+  const fill=document.getElementById('ct-fill');
+  if(fill) fill.style.width='85%';
+},300);
+</script>
+</body>
+</html>

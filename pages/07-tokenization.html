@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 — Tokenization | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<style>
+.token-demo { background:var(--panel); border:1px solid var(--wire); border-radius:14px; padding:24px; margin:20px 0; }
+.token-input { width:100%; background:var(--code-bg); border:1px solid var(--wire); border-radius:8px; padding:12px 16px; color:var(--code-text); font-family:'DM Sans',sans-serif; font-size:15px; margin-bottom:16px; resize:vertical; outline:none; }
+.token-input:focus { border-color:var(--signal); }
+.tokens-out { display:flex; flex-wrap:wrap; gap:6px; min-height:40px; }
+.tok { display:inline-flex; align-items:center; padding:5px 10px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; border:1px solid; cursor:default; transition:transform .15s; }
+.tok:hover { transform:translateY(-2px); }
+.tok-stats { display:flex; gap:20px; margin-top:12px; font-size:12px; color:var(--text-dim); font-family:'JetBrains Mono',monospace; }
+.tok-stat span { color:var(--signal-l); font-weight:700; }
+/* Color palette for tokens */
+.tc0{background:rgba(80,70,229,.15);border-color:rgba(80,70,229,.4);color:#a5b4fc;}
+.tc1{background:rgba(6,204,216,.12);border-color:rgba(6,204,216,.35);color:#67e8f9;}
+.tc2{background:rgba(249,115,22,.12);border-color:rgba(249,115,22,.35);color:#fdba74;}
+.tc3{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35);color:#86efac;}
+.tc4{background:rgba(234,179,8,.12);border-color:rgba(234,179,8,.35);color:#fde047;}
+.tc5{background:rgba(236,72,153,.12);border-color:rgba(236,72,153,.35);color:#f9a8d4;}
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 07 · Language Models</div>
+  <h1><span class="grad">Tokenization</span></h1>
+  <p class="subtitle">AI doesn't read words — it reads tokens. Before any text can enter a neural network, it must be chopped into pieces and converted to numbers. Understanding tokens unlocks how LLMs actually work.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 20 min</span>
+    <span class="hero-tag"><span>✂️</span> BPE algorithm</span>
+    <span class="hero-tag"><span>🔢</span> Vocabulary</span>
+    <span class="hero-tag"><span>💻</span> tiktoken code</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 Why Tokens?</div>
+  <h2>Why can't AI just read characters or whole words?</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Computers only understand numbers. So text must become numbers. You could make every letter a number (26 letters = 26 numbers) — but then "running" becomes 7 separate pieces and the model must learn that r-u-n-n-i-n-g = the concept of running. <em>Too fragmented.</em> You could make every word a number — but English has 500,000+ words, most rare. <em>Too many.</em> <strong>Tokens are the sweet spot:</strong> common words stay whole ("the", "is"), rare words split into pieces ("tokenization" → "token" + "ization"). Around 50,000 tokens covers virtually all text efficiently.</p>
+  </div>
+
+  <!-- Interactive tokenizer -->
+  <div class="token-demo">
+    <div class="demo-title">Live Tokenizer — Type anything to see tokens</div>
+    <textarea class="token-input" id="tok-input" rows="3" placeholder="Type some text here to see how it gets tokenized...">Hello! How does tokenization work in AI models?</textarea>
+    <div class="tokens-out" id="tok-out"></div>
+    <div class="tok-stats" id="tok-stats"></div>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">🔬 BPE Algorithm</div>
+  <h2>Byte Pair Encoding — how token vocabularies are built</h2>
+  <p>BPE is the algorithm used by GPT, Claude, and most modern LLMs to build their token vocabulary. It starts with characters and merges the most frequent pairs.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <h4>Start with individual characters</h4>
+        <p>Split all training text into individual characters (bytes). Vocabulary = {a, b, c, ..., z, A-Z, 0-9, punctuation, space, etc.}</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--sec-dim);background:var(--code-bg);padding:10px 14px;border-radius:8px;margin-top:8px;">"low" → ['l','o','w']   "lower" → ['l','o','w','e','r']   "newest" → ['n','e','w','e','s','t']</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <h4>Count all adjacent pairs</h4>
+        <p>Go through all text and count every pair of adjacent tokens. Find the most frequent pair.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--sec-dim);background:var(--code-bg);padding:10px 14px;border-radius:8px;margin-top:8px;">Pairs: ('l','o')=5, ('o','w')=8, ('e','r')=3, ('e','s')=6 ... → most frequent: ('o','w')=8</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h4>Merge the most frequent pair</h4>
+        <p>Merge ('o','w') → 'ow' everywhere in the corpus. Add 'ow' to vocabulary. Repeat.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--sec-dim);background:var(--code-bg);padding:10px 14px;border-radius:8px;margin-top:8px;">"low" → ['l','ow']   "lower" → ['l','ow','e','r']   "newest" → ['n','e','w','e','s','t']</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <h4>Repeat 50,000 times</h4>
+        <p>After 50,000 merges, you have a vocabulary of ~50,000 tokens. Common words like "the", "is", "running" become single tokens. Rare words split into subword pieces.</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--sec-dim);background:var(--code-bg);padding:10px 14px;border-radius:8px;margin-top:8px;">"tokenization" → ["token","ization"]   "unhappiness" → ["un","happiness"]</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Text → Tokens → IDs — The Complete Pipeline</div>
+    <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Raw text -->
+      <rect x="10" y="30" width="160" height="60" rx="8" fill="rgba(6,204,216,.06)" stroke="rgba(6,204,216,.3)" stroke-width="1.5"/>
+      <text x="90" y="50" fill="#64748b" font-size="10" font-family="Space Grotesk" font-weight="700" text-anchor="middle" text-decoration="uppercase">RAW TEXT</text>
+      <text x="90" y="72" fill="#0f172a" font-size="13" font-family="JetBrains Mono" text-anchor="middle">"Hello AI!"</text>
+      <!-- Arrow 1 -->
+      <path d="M172,60 L202,60" fill="none" stroke="#5046e5" stroke-width="2" marker-end="url(#a1)"/>
+      <text x="187" y="52" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">BPE</text>
+      <!-- Tokens -->
+      <rect x="205" y="20" width="220" height="80" rx="8" fill="rgba(80,70,229,.07)" stroke="rgba(80,70,229,.3)" stroke-width="1.5"/>
+      <text x="315" y="42" fill="#64748b" font-size="10" font-family="Space Grotesk" font-weight="700" text-anchor="middle">TOKENS</text>
+      <text x="235" y="70" fill="#a5b4fc" font-size="12" font-family="JetBrains Mono">"Hello"</text>
+      <text x="295" y="70" fill="#67e8f9" font-size="12" font-family="JetBrains Mono">" "</text>
+      <text x="315" y="70" fill="#fdba74" font-size="12" font-family="JetBrains Mono">"AI"</text>
+      <text x="355" y="70" fill="#86efac" font-size="12" font-family="JetBrains Mono">"!"</text>
+      <text x="315" y="90" fill="#475569" font-size="10" font-family="DM Sans" text-anchor="middle">4 tokens</text>
+      <!-- Arrow 2 -->
+      <path d="M427,60 L457,60" fill="none" stroke="#5046e5" stroke-width="2" marker-end="url(#a1)"/>
+      <text x="442" y="52" fill="#475569" font-size="9" font-family="DM Sans" text-anchor="middle">lookup</text>
+      <!-- Token IDs -->
+      <rect x="460" y="20" width="250" height="80" rx="8" fill="rgba(249,115,22,.07)" stroke="rgba(249,115,22,.3)" stroke-width="1.5"/>
+      <text x="585" y="42" fill="#64748b" font-size="10" font-family="Space Grotesk" font-weight="700" text-anchor="middle">TOKEN IDs (numbers)</text>
+      <text x="480" y="70" fill="#fdba74" font-size="13" font-family="JetBrains Mono">15496</text>
+      <text x="538" y="70" fill="#fdba74" font-size="13" font-family="JetBrains Mono">9552</text>
+      <text x="590" y="70" fill="#fdba74" font-size="13" font-family="JetBrains Mono">2149</text>
+      <text x="640" y="70" fill="#fdba74" font-size="13" font-family="JetBrains Mono">0</text>
+      <text x="585" y="90" fill="#475569" font-size="10" font-family="DM Sans" text-anchor="middle">integers the model processes</text>
+      <!-- Token → Embedding arrow -->
+      <text x="360" y="150" fill="#64748b" font-size="13" font-family="DM Sans" text-anchor="middle">These IDs are looked up in an embedding table → dense vectors → fed to transformer layers</text>
+      <defs><marker id="a1" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5046e5"/></marker></defs>
+    </svg>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d2">
+  <div class="section-label">💻 Code</div>
+  <h2>Tokenization in Python — using tiktoken</h2>
+
+  <div class="annotated-block">
+    <div class="annotated-header">✂️ Tokenization with tiktoken — <span class="hl">tokenize.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="c"># pip install tiktoken</span>
+<span class="k">import</span> tiktoken
+
+<span class="c"># Load the GPT-4 / Claude-compatible tokenizer</span>
+<span class="c"># cl100k_base = 100,277 token vocabulary</span>
+enc = tiktoken.<span class="f">get_encoding</span>(<span class="s">"cl100k_base"</span>)
+
+text = <span class="s">"The quick brown fox jumps over the lazy dog."</span>
+
+<span class="c"># ── Encode: text → token IDs ──────────</span>
+token_ids = enc.<span class="f">encode</span>(text)
+<span class="f">print</span>(<span class="s">"Token IDs:"</span>, token_ids)
+<span class="c"># [791, 4062, 14198, 39935, 35308, 927, 279, 16053, 5679, 13]</span>
+
+<span class="c"># ── Count tokens ──────────────────────</span>
+<span class="f">print</span>(<span class="s">f"Text: {len(text)} chars → {len(token_ids)} tokens"</span>)
+<span class="c"># Text: 44 chars → 10 tokens</span>
+
+<span class="c"># ── Decode: IDs → token strings ───────</span>
+tokens = [enc.<span class="f">decode</span>([tid]) <span class="k">for</span> tid <span class="k">in</span> token_ids]
+<span class="f">print</span>(<span class="s">"Tokens:"</span>, tokens)
+<span class="c"># ['The', ' quick', ' brown', ' fox', ' jumps', ' over', ' the', ' lazy', ' dog', '.']</span>
+
+<span class="c"># ── Decode back to text ───────────────</span>
+recovered = enc.<span class="f">decode</span>(token_ids)
+<span class="f">assert</span> recovered == text  <span class="c"># ✓ lossless</span>
+
+<span class="c"># ── Interesting edge cases ────────────</span>
+examples = [
+    <span class="s">"tokenization"</span>,     <span class="c"># single token</span>
+    <span class="s">"supercalifragilistic"</span>,  <span class="c"># splits!</span>
+    <span class="s">"Claude"</span>,           <span class="c"># one token</span>
+    <span class="s">"1234567890"</span>,       <span class="c"># digits often split</span>
+    <span class="s">"     spaces"</span>,      <span class="c"># whitespace is part of token</span>
+    <span class="s">"こんにちは"</span>,         <span class="c"># non-Latin needs more tokens</span>
+]
+<span class="k">for</span> ex <span class="k">in</span> examples:
+    ids = enc.<span class="f">encode</span>(ex)
+    parts = [enc.<span class="f">decode</span>([i]) <span class="k">for</span> i <span class="k">in</span> ids]
+    <span class="f">print</span>(<span class="s">f"{ex!r:30s} → {len(ids):2d} tokens: {parts}"</span>)</div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">tiktoken.get_encoding("cl100k_base")</div><p><strong>cl100k_base</strong> is OpenAI's tokenizer with 100,277 tokens — used by GPT-4 and compatible with Claude's approach. The vocabulary was built using BPE on a large corpus including code, multilingual text, and web data.</p></div>
+        <div class="anno-item"><div class="anno-line">enc.encode(text)</div><p>Converts text to a list of integer token IDs. Each ID corresponds to a row in the model's embedding matrix. The model only ever sees these integers — never the original text characters.</p></div>
+        <div class="anno-item"><div class="anno-line">'The', ' quick', ' brown'...</div><p>Notice the space is included <em>with</em> the following word (" quick" not "quick"). This is a BPE design choice: spaces are part of tokens, not separate. This prevents "quick" and " quick" from being the same token and confusing the model about word boundaries.</p></div>
+        <div class="anno-item"><div class="anno-line">"こんにちは" → many tokens</div><p>Non-Latin scripts (Japanese, Arabic, Chinese, Hindi) require more tokens per character than English. "Hello" = 1 token. "こんにちは" (also "hello") might need 5-10 tokens. This is why context windows are effectively shorter for non-English text — a known limitation of current tokenizers.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">🎯 Key Facts</div>
+  <h2>Token facts every AI learner should know</h2>
+  <div class="cards">
+    <div class="card"><div class="card-icon">📏</div><h3>1 token ≈ 4 chars</h3><p>On average in English. So "context window of 200,000 tokens" ≈ 800,000 characters ≈ ~600 pages of text. For code or non-English, fewer chars per token.</p></div>
+    <div class="card"><div class="card-icon">🌍</div><h3>Non-English is costly</h3><p>English is most efficient (fewest tokens per word). Japanese, Arabic, and others need 3-5× more tokens for the same meaning — meaning shorter effective context windows.</p></div>
+    <div class="card"><div class="card-icon">🔢</div><h3>Numbers split oddly</h3><p>"1234" might be 1 token, but "12345" might be 2. This is why LLMs struggle with arithmetic — "1" + "23" ≠ treating 123 as a single number. A known weakness.</p></div>
+    <div class="card"><div class="card-icon">💰</div><h3>Pricing is per-token</h3><p>API providers charge per million tokens. Knowing token counts helps you estimate cost. "How many tokens is my 10,000-word document?" ≈ 13,333 tokens.</p></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-val">50K</div><div class="stat-label">Tokens in GPT-2 vocabulary</div></div>
+    <div class="stat"><div class="stat-val">100K</div><div class="stat-label">Tokens in GPT-4 / cl100k vocabulary</div></div>
+    <div class="stat"><div class="stat-val">200K</div><div class="stat-label">Claude 3's context window (tokens)</div></div>
+    <div class="stat"><div class="stat-val">~0.75</div><div class="stat-label">Words per token (English average)</div></div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 07</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Tokens are the "atoms" of language models</h4><p>Text → tokens → integers → embeddings → transformer. Everything the model processes is a sequence of token IDs. The model has no concept of characters or words — only token IDs.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>BPE builds the vocabulary from data</h4><p>Start with characters, merge most frequent pairs 50,000 times. Result: ~50K tokens covering virtually all text. Common words = 1 token. Rare words = subword pieces.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Context window is measured in tokens, not words</h4><p>Claude's 200K context window = ~150,000 words = ~600 pages. Non-English text fills this faster. Code typically uses fewer tokens than prose.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="06-optimizers.html" class="fnav-btn"><span class="fn-label">← Chapter 06</span><span class="fn-title">Optimizers</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:46.6%"></div></div>
+  <a href="08-embeddings.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Embeddings</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Simple BPE-like tokenizer demo (approximation)
+const COLORS = ['tc0','tc1','tc2','tc3','tc4','tc5'];
+const VOCAB = {
+  'the':1464,'is':318,'are':389,'a':257,'an':281,'and':290,'or':393,'not':407,'in':287,'of':286,
+  'Hello':15496,'hello':23748,'world':1917,'AI':9552,'Claude':37813,'model':2746,'token':3247,
+  'tokenization':35608,'ization':1634,'running':8996,'runs':8448,'run':2453,'training':3446,
+  'data':1366,'neural':17019,'network':7127,'layer':7679,'weight':3463,'loss':2994,'gradient':21135,
+  'learning':4673,'deep':2769,'machine':4572,'language':4673,'transformer':48900,'attention':3241,
+  'embedding':11525,'output':5072,'input':5945,'batch':15458,'epoch':36461,'python':21015,
+  '!':0,'?':30,'.'  :13,','  :11,' ':220
+};
+function simpleTokenize(text) {
+  const tokens = [];
+  let i = 0;
+  while (i < text.length) {
+    let matched = false;
+    // Try longest match from vocab
+    for (let len = Math.min(20, text.length - i); len > 0; len--) {
+      const sub = text.slice(i, i + len);
+      if (VOCAB[sub] !== undefined) {
+        tokens.push({ text: sub, id: VOCAB[sub] });
+        i += len;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      // Character-level fallback
+      tokens.push({ text: text[i], id: text.charCodeAt(i) });
+      i++;
+    }
+  }
+  // Further split remaining long tokens
+  return tokens;
+}
+function renderTokens() {
+  const input = document.getElementById('tok-input').value || '';
+  const out = document.getElementById('tok-out');
+  const stats = document.getElementById('tok-stats');
+  // Word-level split approximation
+  const words = input.match(/\S+|\s+/g) || [];
+  let html = '', count = 0, colorIdx = 0;
+  words.forEach(word => {
+    if (word.trim() === '') {
+      html += `<span class="tok tc0">⎵</span>`;
+      count++;
+    } else {
+      // Split word into subword pieces (simplified)
+      const pieces = [];
+      if (word.length > 10) {
+        const half = Math.floor(word.length / 2);
+        pieces.push(word.slice(0, half), word.slice(half));
+      } else {
+        pieces.push(word);
+      }
+      pieces.forEach(p => {
+        const cl = COLORS[colorIdx % COLORS.length];
+        const id = VOCAB[p] || (p.charCodeAt(0) + count * 7);
+        html += `<span class="tok ${cl}" title="ID: ${id}">${p.replace('<','&lt;').replace('>','&gt;')}<sub style="font-size:9px;opacity:.6;margin-left:3px">${id}</sub></span>`;
+        colorIdx++;
+        count++;
+      });
+    }
+  });
+  out.innerHTML = html || '<span style="color:var(--text-dim);font-size:13px;">Type something above...</span>';
+  const chars = input.length;
+  stats.innerHTML = `<span>Tokens: <span>${count}</span></span><span>Characters: <span>${chars}</span></span><span>Ratio: <span>~${chars > 0 ? (chars/count).toFixed(1) : 0} chars/token</span></span>`;
+}
+document.getElementById('tok-input').addEventListener('input', renderTokens);
+renderTokens();
+</script>
+</body>
+</html>

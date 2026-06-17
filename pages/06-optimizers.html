@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 — Optimizers & Weights | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 06 · How AI Learns</div>
+  <h1><span class="grad">Optimizers</span><br><span class="grad">&amp; Weight Updates</span></h1>
+  <p class="subtitle">Gradients tell us which direction is uphill. Optimizers decide exactly how big a step to take downhill, and in which direction, to minimize loss as fast as possible.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 20 min</span>
+    <span class="hero-tag"><span>⛰️</span> Loss landscape</span>
+    <span class="hero-tag"><span>⚙️</span> Adam, SGD</span>
+    <span class="hero-tag"><span>📈</span> Learning rate</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 The Big Idea</div>
+  <h2>Gradient descent — hiking downhill blindfolded</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Imagine you're blindfolded on a hilly landscape. You want to reach the valley (lowest point = minimum loss). Your only tool: feeling which direction the ground slopes downhill beneath your feet. So you take a small step in the downhill direction, then check again, take another step... Eventually you reach the bottom. <strong>This is gradient descent.</strong> The "ground slope" = gradient. "Step size" = learning rate. "Valley" = minimum loss (trained model).</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">Loss Landscape — Gradient Descent Finds the Minimum</div>
+    <canvas id="landscape-canvas" width="720" height="280" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+
+  <div class="formula">weight_new = weight_old − learning_rate × gradient</div>
+
+  <div class="box box-info">
+    <div class="box-label">💡 Why "learning rate" matters so much</div>
+    <p>Too large: you overshoot the valley, bouncing around or even going uphill. Too small: you take tiny steps and training takes forever (or gets stuck in a local minimum). The learning rate is one of the most important hyperparameters to tune. Typical values: <strong>1e-3 to 1e-5</strong> for most models. Claude likely uses a schedule starting at ~3e-4 and decaying.</p>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">⚙️ The Optimizers</div>
+  <h2>SGD, Adam, and AdamW — what's different?</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Optimizer</th><th>How it works</th><th>Pros</th><th>When to use</th></tr></thead>
+      <tbody>
+        <tr><td>SGD</td><td>Pure gradient descent: w -= lr × grad</td><td>Simple, memory efficient, good generalization</td><td>Computer vision, when you have time to tune</td></tr>
+        <tr><td>SGD + Momentum</td><td>Adds a "velocity" that accumulates past gradients</td><td>Faster convergence, escapes local minima better</td><td>Most CNN training</td></tr>
+        <tr><td>Adam</td><td>Adaptive learning rate per parameter + momentum</td><td>Works well out-of-box, fast convergence</td><td>Default for most models, language tasks</td></tr>
+        <tr><td>AdamW</td><td>Adam + separate weight decay (regularization)</td><td>Better generalization than Adam, fixes a bug in Adam's L2</td><td>Transformers, LLMs (GPT, BERT, Claude)</td></tr>
+        <tr><td>Lion</td><td>Sign of gradient only, very memory efficient</td><td>Uses less memory than Adam, good for huge models</td><td>Very large models where memory is critical</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="annotated-block">
+    <div class="annotated-header">⚙️ Optimizer Code — <span class="hl">optimizers.py</span></div>
+    <div class="annotated-grid">
+      <div class="anno-code"><span class="k">import</span> torch
+<span class="k">import</span> torch.optim <span class="k">as</span> optim
+
+<span class="c"># ── Basic SGD ─────────────────────────</span>
+sgd = optim.<span class="cl">SGD</span>(
+    model.<span class="f">parameters</span>(),
+    lr=<span class="n">0.01</span>,
+    momentum=<span class="n">0.9</span>,      <span class="c"># carry 90% of past velocity</span>
+    weight_decay=<span class="n">1e-4</span>  <span class="c"># L2 regularization</span>
+)
+
+<span class="c"># ── Adam ─────────────────────────────</span>
+adam = optim.<span class="cl">Adam</span>(
+    model.<span class="f">parameters</span>(),
+    lr=<span class="n">3e-4</span>,
+    betas=(<span class="n">0.9</span>, <span class="n">0.999</span>),  <span class="c"># momentum for 1st, 2nd moment</span>
+    eps=<span class="n">1e-8</span>             <span class="c"># numerical stability</span>
+)
+
+<span class="c"># ── AdamW (used for transformers/LLMs) ───</span>
+adamw = optim.<span class="cl">AdamW</span>(
+    model.<span class="f">parameters</span>(),
+    lr=<span class="n">3e-4</span>,
+    betas=(<span class="n">0.9</span>, <span class="n">0.95</span>),  <span class="c"># GPT-3 used 0.95 for β₂</span>
+    eps=<span class="n">1e-8</span>,
+    weight_decay=<span class="n">0.1</span>   <span class="c"># key difference from Adam!</span>
+)
+
+<span class="c"># ── Learning rate schedule ───────────</span>
+<span class="c"># Warmup + cosine decay (standard for LLMs)</span>
+scheduler = optim.lr_scheduler.<span class="cl">CosineAnnealingLR</span>(
+    adamw,
+    T_max=total_steps,
+    eta_min=<span class="n">1e-5</span>
+)
+
+<span class="c"># ── In training loop ─────────────────</span>
+<span class="k">for</span> step, batch <span class="k">in</span> <span class="f">enumerate</span>(train_loader):
+    outputs = model(batch[<span class="s">'input_ids'</span>])
+    loss = loss_fn(outputs, batch[<span class="s">'labels'</span>])
+    adamw.<span class="f">zero_grad</span>()
+    loss.<span class="f">backward</span>()
+    <span class="c"># Clip gradients (prevent explosion)</span>
+    torch.nn.utils.<span class="f">clip_grad_norm_</span>(
+        model.<span class="f">parameters</span>(), max_norm=<span class="n">1.0</span>
+    )
+    adamw.<span class="f">step</span>()
+    scheduler.<span class="f">step</span>()</div>
+      <div class="anno-explain">
+        <div class="anno-item"><div class="anno-line">momentum=0.9</div><p>Momentum adds a "velocity": instead of just using the current gradient, we also use 90% of the previous velocity. This helps the optimizer barrel through small local minima and plateaus — like a ball rolling downhill that doesn't stop at every tiny dip.</p></div>
+        <div class="anno-item"><div class="anno-line">betas=(0.9, 0.999)</div><p>Adam tracks two "moments" of the gradient: β₁=0.9 (mean of gradients, direction) and β₂=0.999 (mean of squared gradients, magnitude). This gives each weight its own adaptive learning rate — weights that see rare features get larger updates.</p></div>
+        <div class="anno-item"><div class="anno-line">weight_decay=0.1</div><p>AdamW fixes a subtle bug: in Adam, weight decay (L2 regularization) gets entangled with the adaptive learning rate. AdamW separates them, applying weight decay directly to weights. This is critical for good generalization in LLMs.</p></div>
+        <div class="anno-item"><div class="anno-line">CosineAnnealingLR</div><p>Learning rate schedule: start high (fast learning), decay following a cosine curve to nearly zero. Most LLMs also add a "warmup" at the very start — gradually increase LR from 0 to max over the first ~2000 steps to stabilize early training.</p></div>
+        <div class="anno-item"><div class="anno-line">clip_grad_norm_(... max_norm=1.0)</div><p>Gradient clipping: if the gradient vector is larger than max_norm=1.0, scale it down. Prevents "gradient explosion" — occasional catastrophically large gradients that would destroy the model in one step. Essential for stable transformer training.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">📊 Monitoring</div>
+  <h2>How to know if training is going well</h2>
+  <div class="diagram-wrap">
+    <div class="diagram-title">Loss Curve — What Good Training Looks Like</div>
+    <canvas id="loss-canvas" width="720" height="240" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="card-icon">📉</div><h3>Good Training</h3><p>Train loss and val loss both decrease together. Small gap between them. Loss curve is smooth (or only slightly noisy). This means: learning without memorizing.</p></div>
+    <div class="card"><div class="card-icon">📈</div><h3>Overfitting</h3><p>Train loss keeps decreasing but val loss starts increasing. The model memorizes training data. Fix: early stopping, dropout, weight decay, more data.</p></div>
+    <div class="card"><div class="card-icon">↕️</div><h3>LR Too High</h3><p>Loss oscillates wildly or explodes. The steps are too large and the optimizer overshoots. Fix: reduce learning rate by 10×, check gradient clipping.</p></div>
+    <div class="card"><div class="card-icon">🧱</div><h3>LR Too Low</h3><p>Loss decreases very slowly or plateaus. Training takes forever. Fix: increase learning rate, use a warmup schedule, check for dead neurons.</p></div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 06</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Gradient descent: step downhill on the loss landscape</h4><p>New weight = old weight − learning_rate × gradient. Repeat millions of times. The model finds the configuration of weights that minimizes loss.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>AdamW is the standard for LLMs</h4><p>Adaptive per-weight learning rates + momentum + fixed weight decay. Used in GPT, Claude, BERT, and most modern transformers. Default hyperparams work well out of the box.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Learning rate is the most critical hyperparameter</h4><p>Too high = training diverges. Too low = training stalls. Use cosine decay schedule with warmup. Clip gradients at max_norm=1.0 to prevent catastrophic updates.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="05-backpropagation.html" class="fnav-btn"><span class="fn-label">← Chapter 05</span><span class="fn-title">Backpropagation</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+  <a href="07-tokenization.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Tokenization</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Loss landscape canvas
+(function(){
+  const c=document.getElementById('landscape-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height;
+  // Draw loss surface (sinusoidal)
+  function lossFn(x){
+    const x0=(x-W/2)/60;
+    return H*0.15+Math.sin(x0)*H*0.1+Math.sin(x0*2.3)*H*0.06+(x0*x0*0.5)*H*0.08+H*0.1;
+  }
+  // Path line
+  ctx.beginPath();
+  for(let x=30;x<W-30;x++){
+    const y=lossFn(x);
+    x===30?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle='rgba(80,70,229,0.15)';ctx.lineWidth=80;ctx.lineCap='round';ctx.stroke();
+  ctx.beginPath();
+  for(let x=30;x<W-30;x++){
+    const y=lossFn(x);
+    x===30?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle='#5046e5';ctx.lineWidth=2.5;ctx.stroke();
+  // Labels
+  ctx.fillStyle='#64748b';ctx.font='11px DM Sans,sans-serif';
+  ctx.textAlign='left';ctx.fillText('Loss',5,20);
+  ctx.textAlign='center';ctx.fillText('Weight value →',W/2,H-5);
+  // Fill under curve
+  ctx.beginPath();
+  ctx.moveTo(30,H);
+  for(let x=30;x<W-30;x++) ctx.lineTo(x,lossFn(x));
+  ctx.lineTo(W-30,H);ctx.closePath();
+  ctx.fillStyle='rgba(80,70,229,0.04)';ctx.fill();
+  // Bouncing ball (gradient descent)
+  let ballX=100,ballVX=3.5;
+  function drawBall(){
+    ctx.clearRect(0,0,W,H);
+    // Redraw surface
+    ctx.beginPath();
+    for(let x=30;x<W-30;x++){const y=lossFn(x);x===30?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+    ctx.strokeStyle='rgba(80,70,229,0.3)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(30,H);
+    for(let x=30;x<W-30;x++) ctx.lineTo(x,lossFn(x));
+    ctx.lineTo(W-30,H);ctx.closePath();
+    ctx.fillStyle='rgba(80,70,229,0.04)';ctx.fill();
+    // Axes
+    ctx.strokeStyle='rgba(26,26,52,0.6)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(30,H-10);ctx.lineTo(W-30,H-10);ctx.stroke();
+    ctx.fillStyle='#64748b';ctx.font='11px DM Sans';ctx.textAlign='left';ctx.fillText('Loss ↑',5,20);
+    ctx.textAlign='center';ctx.fillText('Weight value →',W/2,H-2);
+    // Ball
+    const by=lossFn(ballX)-18;
+    const grd=ctx.createRadialGradient(ballX,by,0,ballX,by,14);
+    grd.addColorStop(0,'rgba(249,115,22,0.8)');grd.addColorStop(1,'transparent');
+    ctx.beginPath();ctx.arc(ballX,by,14,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+    ctx.beginPath();ctx.arc(ballX,by,8,0,Math.PI*2);ctx.fillStyle='#f97316';ctx.fill();
+    // Gradient arrow
+    const dy=(lossFn(ballX+2)-lossFn(ballX-2))/4;
+    ctx.beginPath();ctx.moveTo(ballX,by);ctx.lineTo(ballX-dy*15,by+10);
+    ctx.strokeStyle='#06ccd8';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 10px JetBrains Mono';ctx.textAlign='center';
+    ctx.fillText('step',ballX,by+30);
+    // Damped movement
+    ballVX*=0.98;
+    const slope=(lossFn(ballX+1)-lossFn(ballX-1))/2;
+    ballVX-=slope*0.08;
+    ballX+=ballVX;
+    if(ballX<80||ballX>W-80){ballVX*=-0.5;ballX=Math.max(80,Math.min(W-80,ballX));}
+    requestAnimationFrame(drawBall);
+  }
+  drawBall();
+})();
+// Loss curve
+drawLossCurve('loss-canvas');
+</script>
+</body>
+</html>

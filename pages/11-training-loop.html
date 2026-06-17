@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>11 — Training Loop | AI Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<style>
+.loop-step { display:flex; gap:0; flex-direction:column; }
+.loop-item { border:1px solid var(--wire); border-radius:10px; padding:16px 20px; margin:6px 0; display:flex; align-items:flex-start; gap:14px; background:var(--panel); transition:all .2s; cursor:pointer; }
+.loop-item:hover { border-color:var(--signal); background:rgba(80,70,229,.06); }
+.loop-item.active { border-color:var(--signal); background:rgba(80,70,229,.1); }
+.li-num { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--signal),var(--pulse)); display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:800; flex-shrink:0; }
+.li-body h4 { font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:700; margin-bottom:4px; }
+.li-body p { font-size:13px; color:var(--text-dim); line-height:1.5; }
+.li-code { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--signal-l); background:var(--code-bg); padding:6px 10px; border-radius:6px; margin-top:6px; display:inline-block; }
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick="return;document.querySelector('.sidebar').classList.toggle('open')"><span></span><span></span><span></span></button>
+<div class="layout">
+<aside class="sidebar"></aside>
+<main class="main-content">
+
+<div class="page-hero">
+  <div class="page-badge">Chapter 11 · Training</div>
+  <h1><span class="grad">The Complete</span><br><span class="grad">Training Loop</span></h1>
+  <p class="subtitle">Everything comes together here. The training loop is the engine of AI learning — a cycle that runs millions of times, each iteration making the model slightly smarter. Every single line explained.</p>
+  <div class="hero-meta">
+    <span class="hero-tag"><span>⏱</span> 40 min</span>
+    <span class="hero-tag"><span>🔄</span> Full loop</span>
+    <span class="hero-tag"><span>💻</span> Complete code</span>
+    <span class="hero-tag"><span>📊</span> Monitoring</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<section class="section fade-up">
+  <div class="section-label">🐣 The Cycle</div>
+  <h2>Training = millions of improvement cycles</h2>
+  <div class="box box-baby">
+    <div class="box-label">👶 Baby Explanation</div>
+    <p>Imagine studying for an exam. You read a question (load batch), write your answer (forward pass), check the answer key (compute loss), figure out where you went wrong (backward pass), and correct your notes (update weights). Then you do the next question. <strong>One training step = one question answered and corrected.</strong> Language models do this billions of times, on trillions of token examples, until the "notes" (weights) encode everything needed to predict language well.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">The Training Loop — Repeating Cycle of Improvement</div>
+    <canvas id="loop-canvas" width="720" height="320" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+
+  <div class="loop-step">
+    <div class="loop-item" onclick="highlightStep(0)">
+      <div class="li-num">1</div>
+      <div class="li-body">
+        <h4>Load a batch of data</h4>
+        <p>Grab N sequences from the dataset (e.g. 32 sequences × 512 tokens each). Each sequence is a chunk of real text from the training corpus.</p>
+        <div class="li-code">batch = next(iter(train_loader))  # [32, 512]</div>
+      </div>
+    </div>
+    <div class="loop-item" onclick="highlightStep(1)">
+      <div class="li-num">2</div>
+      <div class="li-body">
+        <h4>Forward pass — compute predictions</h4>
+        <p>Feed the batch through the model. For each position in each sequence, the model predicts the probability of every possible next token.</p>
+        <div class="li-code">logits = model(input_ids)  # [32, 512, 50257]</div>
+      </div>
+    </div>
+    <div class="loop-item" onclick="highlightStep(2)">
+      <div class="li-num">3</div>
+      <div class="li-body">
+        <h4>Compute loss — measure how wrong we are</h4>
+        <p>Cross-entropy loss: compare predicted token probabilities to the actual next tokens. Higher loss = model was more surprised by the true next token.</p>
+        <div class="li-code">loss = F.cross_entropy(logits.view(-1, V), targets.view(-1))</div>
+      </div>
+    </div>
+    <div class="loop-item" onclick="highlightStep(3)">
+      <div class="li-num">4</div>
+      <div class="li-body">
+        <h4>Zero gradients — clear last step's gradients</h4>
+        <p>PyTorch accumulates gradients by default. Always zero them before the backward pass or you'll add this batch's gradients to the previous batch's.</p>
+        <div class="li-code">optimizer.zero_grad()</div>
+      </div>
+    </div>
+    <div class="loop-item" onclick="highlightStep(4)">
+      <div class="li-num">5</div>
+      <div class="li-body">
+        <h4>Backward pass — compute all gradients</h4>
+        <p>PyTorch walks backward through the computation graph, computing ∂Loss/∂weight for every single weight. This is where backpropagation happens.</p>
+        <div class="li-code">loss.backward()  # computes ALL gradients in one call</div>
+      </div>
+    </div>
+    <div class="loop-item" onclick="highlightStep(5)">
+      <div class="li-num">6</div>
+      <div class="li-body">
+        <h4>Clip gradients — prevent explosion</h4>
+        <p>If any gradient is too large, scale them all down proportionally. Prevents a single bad batch from destroying the model with a catastrophic weight update.</p>
+        <div class="li-code">torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)</div>
+      </div>
+    </div>
+    <div class="loop-item" onclick="highlightStep(6)">
+      <div class="li-num">7</div>
+      <div class="li-body">
+        <h4>Update weights — take a step downhill</h4>
+        <p>The optimizer uses computed gradients to update every weight: w = w − lr × gradient. This makes the model slightly better at predicting the training data.</p>
+        <div class="li-code">optimizer.step(); scheduler.step()</div>
+      </div>
+    </div>
+    <div class="loop-item" onclick="highlightStep(7)">
+      <div class="li-num">8</div>
+      <div class="li-body">
+        <h4>Log and repeat</h4>
+        <p>Record loss, learning rate, gradient norm. Every N steps, run validation to check for overfitting. Repeat from step 1 for millions of iterations.</p>
+        <div class="li-code">wandb.log({"loss": loss.item(), "step": step})</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section fade-up fade-up-d1">
+  <div class="section-label">💻 Complete Code</div>
+  <h2>Production-grade training script — every line explained</h2>
+
+  <div class="code-wrap">
+    <div class="code-head"><div class="code-head-left"><div class="code-dots"><span></span><span></span><span></span></div><span class="code-lang">Python</span><span class="code-filename">train.py — Complete LLM Training Script</span></div><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <div class="code-body">
+      <div class="line-nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span>32</span><span>33</span><span>34</span><span>35</span><span>36</span><span>37</span><span>38</span><span>39</span><span>40</span><span>41</span><span>42</span><span>43</span><span>44</span><span>45</span><span>46</span><span>47</span><span>48</span><span>49</span><span>50</span><span>51</span><span>52</span><span>53</span><span>54</span><span>55</span><span>56</span><span>57</span><span>58</span><span>59</span><span>60</span><span>61</span><span>62</span><span>63</span><span>64</span><span>65</span><span>66</span><span>67</span><span>68</span><span>69</span><span>70</span><span>71</span><span>72</span><span>73</span><span>74</span><span>75</span><span>76</span><span>77</span><span>78</span><span>79</span><span>80</span><span>81</span><span>82</span><span>83</span><span>84</span><span>85</span><span>86</span><span>87</span><span>88</span><span>89</span><span>90</span><span>91</span><span>92</span><span>93</span><span>94</span><span>95</span><span>96</span><span>97</span><span>98</span><span>99</span><span>100</span><span>101</span><span>102</span><span>103</span><span>104</span><span>105</span></div>
+      <pre class="code-pre"><span class="k">import</span> torch, math, os
+<span class="k">import</span> torch.nn <span class="k">as</span> nn
+<span class="k">import</span> torch.nn.functional <span class="k">as</span> F
+<span class="k">from</span> torch.utils.data <span class="k">import</span> DataLoader
+<span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> tqdm <span class="k">import</span> tqdm   <span class="c"># progress bar</span>
+
+<span class="c"># ═══════════════════════════════════════════════════</span>
+<span class="c"># STEP 1: CONFIGURATION</span>
+<span class="c"># All hyperparameters in one place</span>
+<span class="c"># ═══════════════════════════════════════════════════</span>
+<span class="k">@dataclass</span>
+<span class="k">class</span> <span class="cl">Config</span>:
+    vocab_size:    <span class="f">int</span> = <span class="n">50257</span>   <span class="c"># size of token vocabulary</span>
+    max_seq_len:   <span class="f">int</span> = <span class="n">1024</span>    <span class="c"># max context window (tokens)</span>
+    embed_dim:     <span class="f">int</span> = <span class="n">768</span>     <span class="c"># embedding / model dimension</span>
+    num_layers:    <span class="f">int</span> = <span class="n">12</span>      <span class="c"># number of transformer blocks</span>
+    num_heads:     <span class="f">int</span> = <span class="n">12</span>      <span class="c"># attention heads per block</span>
+    dropout:     <span class="f">float</span> = <span class="n">0.1</span>    <span class="c"># dropout probability</span>
+    batch_size:    <span class="f">int</span> = <span class="n">32</span>      <span class="c"># samples per gradient step</span>
+    lr:          <span class="f">float</span> = <span class="n">3e-4</span>   <span class="c"># peak learning rate</span>
+    warmup_steps:  <span class="f">int</span> = <span class="n">2000</span>   <span class="c"># LR warmup (stability)</span>
+    total_steps:   <span class="f">int</span> = <span class="n">100000</span> <span class="c"># total training steps</span>
+    grad_clip:   <span class="f">float</span> = <span class="n">1.0</span>    <span class="c"># max gradient norm</span>
+    val_every:     <span class="f">int</span> = <span class="n">500</span>    <span class="c"># validate every N steps</span>
+    save_every:    <span class="f">int</span> = <span class="n">1000</span>   <span class="c"># save checkpoint every N</span>
+    device: <span class="f">str</span> = <span class="s">"cuda"</span> <span class="k">if</span> torch.cuda.is_available() <span class="k">else</span> <span class="s">"cpu"</span>
+
+cfg = <span class="cl">Config</span>()
+
+<span class="c"># ═══════════════════════════════════════════════════</span>
+<span class="c"># STEP 2: MODEL + OPTIMIZER SETUP</span>
+<span class="c"># ═══════════════════════════════════════════════════</span>
+model = <span class="cl">GPT</span>(cfg).to(cfg.device)
+
+<span class="c"># Print total parameter count</span>
+n_params = <span class="f">sum</span>(p.<span class="f">numel</span>() <span class="k">for</span> p <span class="k">in</span> model.<span class="f">parameters</span>())
+<span class="f">print</span>(<span class="s">f"Model: </span>{n_params/<span class="n">1e6</span>:<span class="n">.1f</span>}M parameters"</span>)
+
+<span class="c"># AdamW: best optimizer for transformers</span>
+optimizer = torch.optim.<span class="cl">AdamW</span>(
+    model.<span class="f">parameters</span>(),
+    lr=cfg.lr, betas=(<span class="n">0.9</span>, <span class="n">0.95</span>),
+    weight_decay=<span class="n">0.1</span>, eps=<span class="n">1e-8</span>
+)
+
+<span class="c"># Cosine LR schedule with linear warmup</span>
+<span class="k">def</span> <span class="f">get_lr</span>(step):
+    <span class="k">if</span> step &lt; cfg.warmup_steps:        <span class="c"># linear warmup</span>
+        <span class="k">return</span> cfg.lr * step / cfg.warmup_steps
+    progress = (step - cfg.warmup_steps) / (cfg.total_steps - cfg.warmup_steps)
+    <span class="k">return</span> cfg.lr * (<span class="n">1</span> + math.<span class="f">cos</span>(math.pi * progress)) / <span class="n">2</span>
+
+<span class="c"># ═══════════════════════════════════════════════════</span>
+<span class="c"># STEP 3: DATA LOADERS</span>
+<span class="c"># ═══════════════════════════════════════════════════</span>
+train_loader = <span class="cl">DataLoader</span>(train_dataset, batch_size=cfg.batch_size, shuffle=<span class="b">True</span>)
+val_loader   = <span class="cl">DataLoader</span>(val_dataset,   batch_size=cfg.batch_size*<span class="n">2</span>)
+
+<span class="c"># ═══════════════════════════════════════════════════</span>
+<span class="c"># STEP 4: TRAINING LOOP</span>
+<span class="c"># ═══════════════════════════════════════════════════</span>
+best_val_loss = <span class="f">float</span>(<span class="s">'inf'</span>)
+train_losses = []
+
+<span class="k">for</span> step <span class="k">in</span> <span class="f">range</span>(cfg.total_steps):
+
+    <span class="c"># ─── Adjust learning rate ──────────────────────</span>
+    lr = <span class="f">get_lr</span>(step)
+    <span class="k">for</span> pg <span class="k">in</span> optimizer.param_groups:
+        pg[<span class="s">'lr'</span>] = lr  <span class="c"># update LR in optimizer</span>
+
+    <span class="c"># ─── Load batch ────────────────────────────────</span>
+    batch = <span class="f">next</span>(<span class="f">iter</span>(train_loader))
+    input_ids = batch[<span class="s">'input_ids'</span>].to(cfg.device)  <span class="c"># [B, T]</span>
+    <span class="c"># Targets: same sequence shifted left by 1</span>
+    targets   = input_ids[:, <span class="n">1</span>:].<span class="f">contiguous</span>()     <span class="c"># [B, T-1]</span>
+    inputs    = input_ids[:, :-<span class="n">1</span>].<span class="f">contiguous</span>()    <span class="c"># [B, T-1]</span>
+
+    <span class="c"># ─── Forward pass ──────────────────────────────</span>
+    model.<span class="f">train</span>()
+    logits = model(inputs)                         <span class="c"># [B, T-1, V]</span>
+    loss = F.<span class="f">cross_entropy</span>(
+        logits.<span class="f">view</span>(-<span class="n">1</span>, cfg.vocab_size),          <span class="c"># [B*(T-1), V]</span>
+        targets.<span class="f">view</span>(-<span class="n">1</span>)                          <span class="c"># [B*(T-1)]</span>
+    )
+
+    <span class="c"># ─── Backward pass ─────────────────────────────</span>
+    optimizer.<span class="f">zero_grad</span>(set_to_none=<span class="b">True</span>)   <span class="c"># faster than zero_grad()</span>
+    loss.<span class="f">backward</span>()
+
+    <span class="c"># ─── Clip gradients ────────────────────────────</span>
+    grad_norm = torch.nn.utils.<span class="f">clip_grad_norm_</span>(
+        model.<span class="f">parameters</span>(), cfg.grad_clip
+    )
+
+    <span class="c"># ─── Update weights ────────────────────────────</span>
+    optimizer.<span class="f">step</span>()
+    train_losses.<span class="f">append</span>(loss.<span class="f">item</span>())
+
+    <span class="c"># ─── Logging ───────────────────────────────────</span>
+    <span class="k">if</span> step % <span class="n">10</span> == <span class="n">0</span>:
+        <span class="f">print</span>(<span class="s">f"step </span>{step:6d}<span class="s"> | loss </span>{loss.<span class="f">item</span>():<span class="n">.4f</span>}<span class="s"> | lr </span>{lr:<span class="n">.2e</span>}<span class="s"> | grad </span>{grad_norm:<span class="n">.3f</span>}<span class="s">"</span>)
+
+    <span class="c"># ─── Validation ────────────────────────────────</span>
+    <span class="k">if</span> step % cfg.val_every == <span class="n">0</span>:
+        val_loss = <span class="f">evaluate</span>(model, val_loader, cfg)
+        <span class="f">print</span>(<span class="s">f"  VAL LOSS: </span>{val_loss:<span class="n">.4f</span>}<span class="s">"</span>)
+        <span class="k">if</span> val_loss &lt; best_val_loss:
+            best_val_loss = val_loss
+            <span class="f">save_checkpoint</span>(model, optimizer, step, val_loss)</pre>
+    </div>
+  </div>
+
+  <div class="box box-info">
+    <div class="box-label">💡 Line-by-line highlights</div>
+    <p><strong>Line 69: targets = input_ids[:, 1:]</strong> — Language modeling trains the model to predict the NEXT token. So for input "The cat sat", the target is "cat sat on". We shift the sequence by 1: input[0..T-1] predicts target[1..T]. This is the core training signal for every LLM.<br><br>
+    <strong>Line 80: set_to_none=True</strong> — Slightly faster than setting gradients to 0. None takes less memory and avoids an unnecessary operation.<br><br>
+    <strong>Line 94: loss.item()</strong> — <code>.item()</code> extracts the scalar value from a single-element tensor. Without it, you'd keep the GPU tensor alive in your Python list, wasting memory over millions of steps.<br><br>
+    <strong>Line 98: evaluate(model, val_loader)</strong> — Always run validation with <code>model.eval()</code> and <code>torch.no_grad()</code> to disable dropout and skip gradient computation. This saves memory and gives the true inference-mode performance.</p>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">📊 Monitoring</div>
+  <h2>What to watch during training</h2>
+  <div class="diagram-wrap">
+    <div class="diagram-title">Training Metrics Over Time — What Healthy Training Looks Like</div>
+    <canvas id="metrics-canvas" width="720" height="240" style="display:block;margin:0 auto;max-width:100%;"></canvas>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="card-icon">📉</div><h3>Loss (train &amp; val)</h3><p>Primary metric. Should decrease steadily. Gap between train/val reveals overfitting. For LLMs: also track <strong>perplexity</strong> = e^loss (e.g. loss=2.0 → perplexity=7.4).</p></div>
+    <div class="card"><div class="card-icon">📐</div><h3>Gradient Norm</h3><p>Should stay below your clip value (1.0). Sudden spikes indicate bad batches or numerical instability. If consistently high, reduce learning rate.</p></div>
+    <div class="card"><div class="card-icon">📈</div><h3>Learning Rate</h3><p>Watch the warmup phase (steps 0→2000: LR rises) and cosine decay (steps 2000+: LR falls smoothly). Helps diagnose training instability.</p></div>
+    <div class="card"><div class="card-icon">⚡</div><h3>Tokens/second</h3><p>Throughput metric. GPU utilization should be near 100%. If lower, data loading is the bottleneck (increase num_workers). Typical: 1M+ tokens/sec on H100.</p></div>
+  </div>
+</section>
+
+<section class="section fade-up">
+  <div class="section-label">✅ Summary</div>
+  <h2>What you learned in Chapter 11</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>8 steps, repeated millions of times</h4><p>Load batch → forward → loss → zero_grad → backward → clip → step → log. This cycle runs continuously for days or weeks for large models.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Targets = input shifted by 1</h4><p>Language model training: predict next token. Input "The cat sat" → target "cat sat on". Every token position provides a training signal simultaneously — this is what makes LLM training so efficient.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Monitor loss, gradient norm, and val loss</h4><p>Healthy training: both losses decrease together. Warning signs: loss spikes, gradient explosion, or widening train/val gap. Use WandB or TensorBoard for production training.</p></div></div>
+  </div>
+</section>
+
+</div>
+<nav class="page-fnav">
+  <a href="10-transformer.html" class="fnav-btn"><span class="fn-label">← Chapter 10</span><span class="fn-title">Transformer</span></a>
+  <div class="progress-bar"><div class="progress-fill" style="width:73.3%"></div></div>
+  <a href="12-checkpoints.html" class="fnav-btn next"><span class="fn-label">Next →</span><span class="fn-title">Checkpoints</span></a>
+</nav>
+</main>
+</div>
+<script src="../js/nav.js"></script><script>injectNav('../pages/');</script>
+<script src="../js/main.js"></script>
+<script>
+// Training loop animation
+(function(){
+  const c=document.getElementById('loop-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=c.height;
+  const cx=W/2,cy=H/2;
+  const r=110;
+  const steps=[
+    {label:'Load Batch',color:'#06ccd8',icon:'📦'},
+    {label:'Forward Pass',color:'#5046e5',icon:'➡️'},
+    {label:'Compute Loss',color:'#7c74f5',icon:'📏'},
+    {label:'Zero Grads',color:'#f97316',icon:'🗑️'},
+    {label:'Backward Pass',color:'#ef4444',icon:'↩️'},
+    {label:'Clip Gradients',color:'#eab308',icon:'✂️'},
+    {label:'Update Weights',color:'#22c55e',icon:'⚙️'},
+    {label:'Log & Repeat',color:'#a78bfa',icon:'📊'},
+  ];
+  let activeStep=0,t=0,tick=0;
+
+
+  function colorWithAlpha(color, alpha) {
+
+    if (color.startsWith('#')) {
+        const r = parseInt(color.slice(1, 3), 16);
+        const g = parseInt(color.slice(3, 5), 16);
+        const b = parseInt(color.slice(5, 7), 16);
+
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    if (color.startsWith('rgb(')) {
+        return color.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
+    }
+
+    return color;
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // Outer ring
+    ctx.beginPath();ctx.arc(cx,cy,r+30,0,Math.PI*2);
+    ctx.strokeStyle='rgba(26,26,52,.8)';ctx.lineWidth=2;ctx.stroke();
+    // Draw segments and connectors
+    const angleStep=Math.PI*2/steps.length;
+    steps.forEach((s,i)=>{
+      const angle=i*angleStep-Math.PI/2;
+      const nx=cx+Math.cos(angle)*r;
+      const ny=cy+Math.sin(angle)*r;
+      const isActive=i===activeStep;
+      const wasPrev=i===(activeStep-1+steps.length)%steps.length;
+      // Arrow to next
+      const nextAngle=(i+1)*angleStep-Math.PI/2;
+      const nnx=cx+Math.cos(nextAngle)*r;
+      const nny=cy+Math.sin(nextAngle)*r;
+      ctx.beginPath();
+      ctx.moveTo(nx,ny);
+      const midx=(nx+nnx)/2,midy=(ny+nny)/2;
+      const perpx=-(nny-ny)*0.3,perpy=(nnx-nx)*0.3;
+      ctx.quadraticCurveTo(midx+perpx,midy+perpy,nnx,nny);
+      ctx.strokeStyle=isActive?s.color:'rgba(30,30,60,.6)';
+      ctx.lineWidth=isActive?2.5:1;
+      ctx.stroke();
+      // Node
+      if(isActive){
+        const grd=ctx.createRadialGradient(nx,ny,0,nx,ny,28);
+        //grd.addColorStop(0,s.color.replace(')' ,',.25)').replace('rgb(','rgba('));
+        //grd.addColorStop(
+        //    0,
+         //   s.color.replace(')', ',.25)').replace('rgb(', 'rgba(')
+        //);
+        grd.addColorStop(0, colorWithAlpha(s.color, 0.25));
+        grd.addColorStop(1,'transparent');
+        ctx.beginPath();ctx.arc(nx,ny,28,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(nx,ny,isActive?20:14,0,Math.PI*2);
+      ctx.fillStyle=isActive?s.color:'#0f0f22';
+      ctx.strokeStyle=isActive?s.color:'#1a1a34';
+      ctx.lineWidth=isActive?2.5:1.5;ctx.fill();ctx.stroke();
+      // Text
+      const tx=cx+Math.cos(angle)*(r+55);
+      const ty=cy+Math.sin(angle)*(r+55);
+      ctx.fillStyle=isActive?s.color:'#3a3a5c';
+      ctx.font=`${isActive?'bold ':''} ${isActive?12:10}px DM Sans,sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(s.label,tx,ty);
+    });
+    // Center: step name
+    ctx.fillStyle='rgba(248,250,255,0.95)';
+    ctx.beginPath();ctx.arc(cx,cy,70,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=steps[activeStep].color;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(cx,cy,70,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=steps[activeStep].color;
+    ctx.font='bold 13px Space Grotesk,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(`Step ${activeStep+1}`,cx,cy-12);
+    ctx.fillStyle='#d0d4e8';ctx.font='11px DM Sans';
+    ctx.fillText(steps[activeStep].label,cx,cy+8);
+    // Training stat
+    const loss=2.4*Math.exp(-activeStep*0.05);
+    ctx.fillStyle='#64748b';ctx.font='10px JetBrains Mono';
+    ctx.fillText(`loss: ${loss.toFixed(4)}`,cx,cy+26);
+    t+=.02;tick++;
+    if(tick%60===0) activeStep=(activeStep+1)%steps.length;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+// Loss curve
+drawLossCurve('metrics-canvas');
+</script>
+</body>
+</html>

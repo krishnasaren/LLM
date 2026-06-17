@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Explained — From Neurons to Claude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+
+<style>
+.index-body { display:flex; min-height:100vh; }
+.index-sidebar { width:var(--sidebar-w); background:var(--surface); border-right:1px solid var(--wire); position:fixed; top:0; left:0; height:100dvh; overflow-y:auto; z-index:200; transition:transform .3s; }
+.index-main { margin-left:var(--sidebar-w); flex:1; }
+
+.hero { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:80px 72px; position:relative; overflow:hidden;
+   /*background:radial-gradient(ellipse at 75% 40%, rgba(80,70,229,0.09) 0%, transparent 55%), radial-gradient(ellipse at 15% 70%, rgba(6,204,216,0.06) 0%, transparent 50%), #03030a;*/
+  background:
+    radial-gradient(ellipse at 75% 40%, rgba(80,70,229,0.08) 0%, transparent 55%),
+    radial-gradient(ellipse at 15% 70%, rgba(6,204,216,0.05) 0%, transparent 50%),
+    #f8fafc; }
+#hero-canvas { position:absolute; top:0; left:0; width:100%; height:100%; opacity:.25; pointer-events:none; }
+.hero-content { position:relative; z-index:2; max-width:700px; }
+.hero-kicker { display:inline-flex; align-items:center; gap:8px; background:rgba(80,70,229,.12); border:1px solid rgba(80,70,229,.25); color:var(--signal-l); font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:700; letter-spacing:3px; text-transform:uppercase; padding:6px 16px; border-radius:20px; margin-bottom:28px; }
+.hero-kicker span { width:6px; height:6px; border-radius:50%; background:var(--ok); box-shadow:0 0 8px var(--ok); animation:pulse-glow 2s infinite; }
+.hero h1 { font-family:'Space Grotesk',sans-serif; font-size:80px; font-weight:800; line-height:.96; letter-spacing:-3px; margin-bottom:26px; }
+.hero h1 .g1 {/* background:linear-gradient(135deg,#fff,#d0d4e8)*/ background:linear-gradient(12deg,#fff,#334155); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero h1 .g2 { background:linear-gradient(135deg,var(--signal-l),var(--pulse)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero-sub { font-size:19px; color:var(--text-dim); line-height:1.7; margin-bottom:40px; max-width:560px; }
+.hero-cta { display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+.btn-hero { display:inline-flex; align-items:center; gap:10px; padding:16px 32px; background:linear-gradient(135deg,var(--signal),var(--pulse)); color:#fff; text-decoration:none; border-radius:12px; font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:700; transition:all .3s; box-shadow:0 0 40px rgba(80,70,229,.3); }
+.btn-hero:hover { transform:translateY(-2px); box-shadow:0 0 60px rgba(80,70,229,.45); }
+.btn-ghost { display:inline-flex; align-items:center; gap:8px; padding:16px 28px; background:transparent; border:1px solid var(--wire2); color:var(--text-dim); text-decoration:none; border-radius:12px; font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:600; transition:all .3s; }
+.btn-ghost:hover { border-color:var(--signal); color:var(--text); }
+.hero-stats { display:flex; gap:32px; margin-top:56px; flex-wrap:wrap; }
+.hero-stat { }
+.hero-stat .v { font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:800; background:linear-gradient(135deg,var(--signal-l),var(--pulse)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero-stat .l { font-size:12px; color:var(--text-dim); margin-top:2px; }
+
+/* Sections */
+.section-wrap { padding:80px 72px; border-top:1px solid var(--wire); }
+.section-wrap h2 { font-family:'Space Grotesk',sans-serif; font-size:38px; font-weight:800; letter-spacing:-1px; margin-bottom:10px; }
+.section-wrap .s-sub { font-size:17px; color:var(--text-dim); max-width:580px; line-height:1.7; margin-bottom:44px; }
+.section-kicker { font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--signal); margin-bottom:12px; }
+
+/* Path cards */
+.path-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+.path-card { background:var(--surface2); border:1px solid var(--surface2); border-radius:16px; padding:26px; text-decoration:none; color:var(--text); transition:all .3s; display:block; }
+.path-card:hover { border-color:var(--signal); transform:translateY(-4px); box-shadow:0 12px 48px rgba(80,70,229,.12); }
+.pc-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:14px; }
+.pc-icon { font-size:36px; }
+.pc-num { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--signal); font-weight:700; background:rgba(80,70,229,.1); padding:4px 10px; border-radius:20px; border:1px solid rgba(80,70,229,.2); }
+.path-card h3 { font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:700; margin-bottom:8px; }
+.path-card p { font-size:13.5px; color:var(--text-dim); line-height:1.6; margin-bottom:14px; }
+.pc-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.pc-tag { background:rgba(26,26,52,.8); border:1px solid var(--wire); font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--code-text); padding:2px 8px; border-radius:10px; }
+
+/* Why section */
+.why-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.why-card { background:var(--surface2); border:1px solid var(--wire); border-radius:14px; padding:24px; }
+.why-card .icon { font-size:32px; margin-bottom:14px; }
+.why-card h3 { font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:700; margin-bottom:8px; }
+.why-card p { font-size:13.5px; color:var(--text-dim); line-height:1.6; }
+
+/* Footer */
+.footer { padding:40px 72px; border-top:1px solid var(--wire); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
+.footer p { font-size:13px; color:var(--text-mute); }
+.footer .fl { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--signal); }
+
+@media(max-width:900px){
+  .index-sidebar{transform:translateX(-100%);}
+  .index-sidebar.open{transform:translateX(0);box-shadow:4px 0 40px rgba(0,0,0,.5);}
+  .index-main{margin-left:0;}
+  .hero{padding:80px 24px 40px;}
+  .hero h1{font-size:48px;letter-spacing:-2px;}
+  .hero-sub{font-size:16px;}
+  .section-wrap{padding:48px 24px;}
+  .why-grid{grid-template-columns:1fr;}
+  .footer{padding:32px 24px;}
+}
+</style>
+</head>
+<body>
+<button class="menu-toggle" onclick=" return;document.querySelector('.index-sidebar').classList.toggle('open')">
+  <span></span><span></span><span></span>
+</button>
+
+<div class="index-body">
+  <div class="index-sidebar sidebar"></div>
+
+  <main class="index-main">
+    <!-- HERO -->
+    <section class="hero">
+      <canvas id="hero-canvas"></canvas>
+      <div class="hero-content">
+        <div class="hero-kicker"><span></span> Complete AI Education Platform</div>
+        <h1>
+          <span class="g1">How AI</span><br>
+          <span class="g2">Thinks &amp; Learns</span>
+        </h1>
+        <p class="hero-sub">From a single artificial neuron to Claude-scale transformers — every concept explained with animated diagrams, real Python code, and baby-simple analogies. No experience needed.</p>
+        <div class="hero-cta">
+          <a href="pages/01-what-is-ai.html" class="btn-hero">Start Learning →</a>
+          <a href="#topics" class="btn-ghost">Browse Topics ↓</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="v">15</div><div class="l">In-depth chapters</div></div>
+          <div class="hero-stat"><div class="v">60+</div><div class="l">Code examples</div></div>
+          <div class="hero-stat"><div class="v">40+</div><div class="l">Animated diagrams</div></div>
+          <div class="hero-stat"><div class="v">∞</div><div class="l">Baby explanations</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOPICS -->
+    <section class="section-wrap" id="topics">
+      <div class="section-kicker">📚 Complete Curriculum</div>
+      <h2>Everything, start to finish</h2>
+      <p class="s-sub">Each chapter builds on the last. Start from zero and end understanding how ChatGPT, Claude, and Gemini actually work under the hood.</p>
+
+      <div class="path-grid">
+        <a href="pages/01-what-is-ai.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">🧬</span><span class="pc-num">01</span></div>
+          <h3>What is AI?</h3>
+          <p>Biological neurons vs artificial neurons. How a single perceptron makes decisions. The birth of machine learning.</p>
+          <div class="pc-tags"><span class="pc-tag">neuron</span><span class="pc-tag">perceptron</span><span class="pc-tag">ML types</span></div>
+        </a>
+        <a href="pages/02-data.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">📊</span><span class="pc-num">02</span></div>
+          <h3>Data &amp; Patterns</h3>
+          <p>How repetition = learning. Types of training data. How much data Claude needed. Dataset quality vs quantity.</p>
+          <div class="pc-tags"><span class="pc-tag">dataset</span><span class="pc-tag">patterns</span><span class="pc-tag">preprocessing</span></div>
+        </a>
+        <a href="pages/03-neural-networks.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">🧠</span><span class="pc-num">03</span></div>
+          <h3>Neural Networks</h3>
+          <p>Input, hidden, and output layers. Weights and biases. Activation functions. How signals travel through layers.</p>
+          <div class="pc-tags"><span class="pc-tag">layers</span><span class="pc-tag">weights</span><span class="pc-tag">ReLU</span></div>
+        </a>
+        <a href="pages/04-forward-pass.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">➡️</span><span class="pc-num">04</span></div>
+          <h3>Forward Pass</h3>
+          <p>How data flows through the network step-by-step. Matrix multiplication made visual. What each layer computes.</p>
+          <div class="pc-tags"><span class="pc-tag">matrix math</span><span class="pc-tag">inference</span></div>
+        </a>
+        <a href="pages/05-backpropagation.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">↩️</span><span class="pc-num">05</span></div>
+          <h3>Backpropagation</h3>
+          <p>The most important algorithm in AI. How errors travel backward. Gradients and the chain rule explained simply.</p>
+          <div class="pc-tags"><span class="pc-tag">gradients</span><span class="pc-tag">chain rule</span><span class="pc-tag">loss</span></div>
+        </a>
+        <a href="pages/06-optimizers.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">⚙️</span><span class="pc-num">06</span></div>
+          <h3>Optimizers &amp; Weights</h3>
+          <p>How weights actually get updated. SGD, Adam, AdamW — what they do differently and when to use each.</p>
+          <div class="pc-tags"><span class="pc-tag">Adam</span><span class="pc-tag">SGD</span><span class="pc-tag">learning rate</span></div>
+        </a>
+        <a href="pages/07-tokenization.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">✂️</span><span class="pc-num">07</span></div>
+          <h3>Tokenization</h3>
+          <p>How text becomes numbers. Byte Pair Encoding. Why "running" and "runs" share a root. Token limits explained.</p>
+          <div class="pc-tags"><span class="pc-tag">BPE</span><span class="pc-tag">vocabulary</span><span class="pc-tag">tokens</span></div>
+        </a>
+        <a href="pages/08-embeddings.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">🔢</span><span class="pc-num">08</span></div>
+          <h3>Embeddings</h3>
+          <p>Placing words in a mathematical space. Why "king - man + woman = queen". How meaning becomes numbers.</p>
+          <div class="pc-tags"><span class="pc-tag">vectors</span><span class="pc-tag">Word2Vec</span><span class="pc-tag">semantic space</span></div>
+        </a>
+        <a href="pages/09-attention.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">👁️</span><span class="pc-num">09</span></div>
+          <h3>Attention Mechanism</h3>
+          <p>The breakthrough that made modern AI possible. Query, Key, Value explained. Multi-head attention visualized.</p>
+          <div class="pc-tags"><span class="pc-tag">QKV</span><span class="pc-tag">softmax</span><span class="pc-tag">self-attention</span></div>
+        </a>
+        <a href="pages/10-transformer.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">⚡</span><span class="pc-num">10</span></div>
+          <h3>Transformer Architecture</h3>
+          <p>The full encoder-decoder architecture. Positional encoding. Layer normalization. How it all fits together.</p>
+          <div class="pc-tags"><span class="pc-tag">encoder</span><span class="pc-tag">decoder</span><span class="pc-tag">pos encoding</span></div>
+        </a>
+        <a href="pages/11-training-loop.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">🔄</span><span class="pc-num">11</span></div>
+          <h3>The Training Loop</h3>
+          <p>Complete, annotated PyTorch training script. Every single line explained. Batches, epochs, loss monitoring.</p>
+          <div class="pc-tags"><span class="pc-tag">PyTorch</span><span class="pc-tag">epochs</span><span class="pc-tag">batches</span></div>
+        </a>
+        <a href="pages/12-checkpoints.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">💾</span><span class="pc-num">12</span></div>
+          <h3>Checkpoints</h3>
+          <p>Save &amp; resume training like video game saves. Model versioning. How to recover from crashes mid-training.</p>
+          <div class="pc-tags"><span class="pc-tag">state_dict</span><span class="pc-tag">resume</span><span class="pc-tag">versioning</span></div>
+        </a>
+        <a href="pages/13-continuous-training.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">♾️</span><span class="pc-num">13</span></div>
+          <h3>Continuous Training</h3>
+          <p>Progressive training, curriculum learning, catastrophic forgetting. How models keep learning without forgetting.</p>
+          <div class="pc-tags"><span class="pc-tag">fine-tuning</span><span class="pc-tag">curriculum</span><span class="pc-tag">LoRA</span></div>
+        </a>
+        <a href="pages/14-inference.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">✨</span><span class="pc-num">14</span></div>
+          <h3>Inference &amp; Generation</h3>
+          <p>How AI generates text token-by-token. Temperature, top-p, top-k. KV caching. Beam search vs sampling.</p>
+          <div class="pc-tags"><span class="pc-tag">temperature</span><span class="pc-tag">sampling</span><span class="pc-tag">KV cache</span></div>
+        </a>
+        <a href="pages/15-claude-scale.html" class="path-card">
+          <div class="pc-top"><span class="pc-icon">🚀</span><span class="pc-num">15</span></div>
+          <h3>Claude-Scale AI</h3>
+          <p>100B+ parameters, RLHF, Constitutional AI. How Anthropic trained Claude. The infrastructure behind it all.</p>
+          <div class="pc-tags"><span class="pc-tag">RLHF</span><span class="pc-tag">Constitutional AI</span><span class="pc-tag">scale</span></div>
+        </a>
+      </div>
+    </section>
+
+    <!-- WHY THIS GUIDE -->
+    <section class="section-wrap" style="background:var(--surface);border-color:var(--wire);">
+      <div class="section-kicker">🎯 Why This Guide</div>
+      <h2>Designed for real understanding</h2>
+      <p class="s-sub">Most AI tutorials either oversimplify or drown you in math. This guide gives you the real picture at every level.</p>
+      <div class="why-grid">
+        <div class="why-card">
+          <div class="icon">👶</div>
+          <h3>Baby-First Explanations</h3>
+          <p>Every concept starts with a simple analogy. A neuron is like a light switch. Training is like studying for an exam. Real meaning before math.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">🎬</div>
+          <h3>Animated Diagrams</h3>
+          <p>Watch neurons fire, data flow through layers, attention weights glow, and loss curves drop in real-time. See it, don't just read it.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">💻</div>
+          <h3>Real, Runnable Code</h3>
+          <p>Every concept has working Python code with line-by-line explanations. From a single perceptron to a full transformer. Actual PyTorch, not pseudocode.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">🔬</div>
+          <h3>True Technical Depth</h3>
+          <p>We don't skip the hard parts. Matrix math, gradient computation, KV caching, RLHF — explained visually so the depth doesn't scare you.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">🔗</div>
+          <h3>Everything Connected</h3>
+          <p>You'll see exactly how each concept feeds the next. From a neuron firing, all the way to Claude writing a poem. One complete mental model.</p>
+        </div>
+        <div class="why-card">
+          <div class="icon">🧪</div>
+          <h3>Interactive Demos</h3>
+          <p>Adjust weights and watch a neuron change. Type text and see it tokenized. Click through training steps. Learn by doing, not just reading.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <p>AI Explained — A complete visual guide to how modern AI works</p>
+      <span class="fl">15 chapters · 60+ code examples · 40+ diagrams</span>
+    </footer>
+  </main>
+</div>
+
+<script src="js/nav.js"></script>
+<script>injectNav('pages/');</script>
+<script src="js/main.js"></script>
+<script>
+// Hero canvas — particle + neural network
+(function(){
+  const canvas = document.getElementById('hero-canvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W,H,particles=[];
+
+  function resize(){
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Particles
+  for(let i=0;i<80;i++){
+    particles.push({
+      x:Math.random()*W, y:Math.random()*H,
+      vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3,
+      r:Math.random()*2+.5,
+      a:Math.random()*.6+.2
+    });
+  }
+
+  // Neural nodes on right side
+  const netLayers = [[.72,.25],[.72,.45],[.72,.65],[.72,.85],
+                     [.82,.30],[.82,.50],[.82,.70],
+                     [.91,.38],[.91,.62]];
+
+  let t=0, activePairs=[];
+
+  function fireNet(){
+    activePairs=[];
+    const fromLayer = netLayers.slice(0,4);
+    const toLayer = netLayers.slice(4,7);
+    fromLayer.forEach(f=>{
+      const t=toLayer[Math.floor(Math.random()*toLayer.length)];
+      activePairs.push({f,t,life:1});
+    });
+  }
+
+  setInterval(fireNet,1200);
+
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+
+    // Particles
+    particles.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(80,70,229,${p.a})`;
+      ctx.fill();
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+    });
+
+    // Connect nearby particles
+    particles.forEach((a,i)=>{
+      particles.slice(i+1).forEach(b=>{
+        const dx=a.x-b.x,dy=a.y-b.y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<100){
+          ctx.beginPath();
+          ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+          ctx.strokeStyle=`rgba(80,70,229,${.12*(1-d/100)})`;
+          ctx.lineWidth=.8; ctx.stroke();
+        }
+      });
+    });
+
+    // Neural network right side
+    activePairs.forEach(p=>{
+      ctx.beginPath();
+      ctx.moveTo(p.f[0]*W, p.f[1]*H);
+      ctx.lineTo(p.t[0]*W, p.t[1]*H);
+      ctx.strokeStyle=`rgba(6,204,216,${p.life*.5})`;
+      ctx.lineWidth=1.5; ctx.stroke();
+      p.life-=.015;
+    });
+    activePairs=activePairs.filter(p=>p.life>0);
+
+    netLayers.forEach((n,i)=>{
+      const x=n[0]*W, y=n[1]*H;
+      const isActive=activePairs.some(p=>p.f===n||p.t===n);
+      ctx.beginPath(); ctx.arc(x,y,isActive?10:6,0,Math.PI*2);
+      ctx.fillStyle=isActive?'rgba(80,70,229,.7)':'rgba(20,20,40,.9)';
+      ctx.strokeStyle=isActive?'#5046e5':'#1a1a34';
+      ctx.lineWidth=1.5; ctx.fill(); ctx.stroke();
+    });
+
+    t+=.02;
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
